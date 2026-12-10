@@ -3,8 +3,8 @@ writes webapp/scene/3d/arcade/props.glb"""
 import os
 import sys
 
-import bpy
-import bmesh  # noqa: I100, bpy has to load first
+import bpy  # noqa: F401, bmesh needs it loaded first
+import bmesh
 
 sys.path.insert(0, os.path.dirname(__file__))
 from blend3d import OUT, empty_scene, export, fetch, ground, import_joined, tris, unzip  # noqa: E402
