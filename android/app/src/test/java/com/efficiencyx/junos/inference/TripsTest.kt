@@ -25,6 +25,10 @@ class TripsTest {
         assertEquals("", Trips.guessInvite("let's set a date for the move", ""))
         assertEquals("", Trips.guessInvite("not the shop today", ""))
         assertEquals("", Trips.guessInvite("What is your favorite color?", ""))
+        assertEquals("arcade", Trips.guessInvite("wanna try the claw machine?", ""))
+        assertEquals("ski", Trips.guessInvite("let's go skiing this weekend", ""))
+        assertEquals("", Trips.guessInvite("let's skip it", ""))
+        assertEquals("cook", Trips.guessInvite("wanna cook something together?", ""))
     }
 
     @Test

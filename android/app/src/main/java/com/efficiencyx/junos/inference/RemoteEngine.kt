@@ -143,6 +143,7 @@ class RemoteEngine(initial: Pairing, private val store: PairingStore) : Inferenc
         maxTokens: Int,
         temperature: Float,
         reasoning: String,
+        keep: Boolean,
     ): Flow<TurnEvent> = flow {
         ensureLoaded()
         if (chatgpt) freshToken()

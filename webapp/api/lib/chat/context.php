@@ -273,6 +273,9 @@ function chat_live_context(array $req, array $user, string $lastUserMsg, string 
             'date' => 'go out to eat together',
             'cards' => 'play a game of blackjack',
             'watch' => 'watch something together',
+            'arcade' => 'go to the arcade together',
+            'ski' => 'go skiing together',
+            'cook' => 'cook something together',
         ][$invite];
         $trip = $req['game'] ? game_trip($invite, $req['game_outing']) : null;
         $then = $trip !== null && $trip['going'] === false ? "It cannot happen right now: {$trip['note']}"
@@ -290,9 +293,10 @@ function chat_live_context(array $req, array $user, string $lastUserMsg, string 
         $contextParts[] = "## Take the initiative\n"
             . "Right now YOU want something from Anon. Pick ONE and actually ask for it in this reply, in your own words: "
             . "going to Annalie's shop together, karaoke, a game of blackjack, going out for lunch or dinner, watching "
-            . "something together, or something small that fits the moment (a headpat, hearing about his day, him changing "
-            . "your outfit, a compliment, a promise). "
-            . "Do not call enter_shop, enter_karaoke, play_cards, go_out_to_eat or watch_together yet - only once he says yes.";
+            . "something together, the arcade, skiing, cooking together, or something small that fits the moment (a headpat, "
+            . "hearing about his day, him changing your outfit, a compliment, a promise). "
+            . "Do not call enter_shop, enter_karaoke, play_cards, go_out_to_eat, watch_together, visit_arcade, ski_trip or "
+            . "cook_together yet - only once he says yes.";
     }
 
     // v8 barely saw flee in training so she almost never reaches for

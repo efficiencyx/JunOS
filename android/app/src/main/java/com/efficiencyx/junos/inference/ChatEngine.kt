@@ -136,8 +136,7 @@ class ChatEngine(
 
         val relationship = dao.relationship() ?: RelationshipEntity(updatedAt = now())
         val liveContext = buildLiveContext(request, lastUser, relationship, conversation.summary.orEmpty(), invite)
-        val journal = memory.journalText()
-        val system = if (journal.isBlank()) systemPrompt else "$systemPrompt\n\n$JOURNAL_HEADER$journal"
+        val system = systemTurn()
         val messages = mutableListOf(ChatMessage("system", system))
         request.messages.filter { it.role != "system" }.forEach { messages += ChatMessage(it.role, it.content) }
         if (request.idle) messages += ChatMessage("user", IDLE_NUDGE)
@@ -203,6 +202,8 @@ class ChatEngine(
         var nativeEvalCount = 0
         var nativeEvalMs = 0L
         var nativePromptEvalCount = 0
+        var nativePromptEvalMs = 0L
+        var prefixCache = ""
         var went = ""
         var journaled = false
         val tools = toolSchemas()
@@ -238,7 +239,7 @@ class ChatEngine(
                 val lead = StringBuilder()
                 thought.clear()
                 val calls = mutableListOf<ParsedToolCall>()
-                engine.turn(messages, tools, think, replyTokens(think), reasoning = reasoning).collect { event ->
+                engine.turn(messages, tools, think, replyTokens(think), reasoning = reasoning, keep = !request.ephemeral).collect { event ->
                     when (event) {
                         is TurnEvent.Text -> {
                             tokenCount++
@@ -255,6 +256,8 @@ class ChatEngine(
                     nativeEvalCount += stats["eval_count"]?.jsonPrimitive?.intOrNull ?: 0
                     nativeEvalMs += stats["eval_ms"]?.jsonPrimitive?.longOrNull ?: 0
                     nativePromptEvalCount += stats["prompt_eval_count"]?.jsonPrimitive?.intOrNull ?: 0
+                    nativePromptEvalMs += stats["prompt_eval_ms"]?.jsonPrimitive?.longOrNull ?: 0
+                    if (prefixCache.isEmpty()) prefixCache = stats["prefix_cache"]?.jsonPrimitive?.contentOrNull.orEmpty()
                 }
                 if (calls.isEmpty()) break
                 val ran = calls.take(4)
@@ -285,7 +288,7 @@ class ChatEngine(
                 if (silenced || fled != null) break
                 if (round < 2 && lead.isNotBlank()) show("\n\n", lead)
             }
-            if (visible.isBlank() && !silenced && fled == null) {
+            if (visible.isBlank() && !silenced && fled == null && !request.idle) {
                 // every round used tools and not one came back with prose.
                 // once more with no tools offered and no round trip, so
                 // there's nothing left to reach for but words.
@@ -331,6 +334,8 @@ class ChatEngine(
                 put("eval_count", if (nativeEvalCount > 0) nativeEvalCount else tokenCount)
                 put("eval_duration", if (nativeEvalMs > 0) nativeEvalMs * 1_000_000 else duration)
                 put("prompt_eval_count", nativePromptEvalCount)
+                if (nativePromptEvalMs > 0) put("prompt_eval_duration", nativePromptEvalMs * 1_000_000)
+                if (prefixCache.isNotEmpty()) put("prefix_cache", prefixCache)
                 put("total_duration", duration)
                 put("num_ctx", engine.contextTokens)
                 put("model", engine.lastStats.value?.get("model")?.jsonPrimitive?.contentOrNull ?: "jun-e2b-v8-litert")
@@ -346,11 +351,12 @@ class ChatEngine(
                 dao.renameConversation(request.conversationId, title, now())
             }
         }
-        if (!request.idle && !request.ephemeral && request.messages.lastOrNull()?.role == "user" && fled == null) {
+        if (!request.ephemeral && (request.idle || request.messages.lastOrNull()?.role == "user") && fled == null) {
             val cleanReply = if (silenced) "..." else stripClientTags(visible.toString())
+            // an idle nudge isn't in the client's history, only her answer to it is
             val warmMessages = buildList {
                 addAll(baseMessages.dropLast(1))
-                add(ChatMessage("user", lastUser))
+                if (!request.idle) add(ChatMessage("user", lastUser))
                 if (cleanReply.isNotBlank()) add(ChatMessage("assistant", cleanReply))
             }
             engine.warm(warmMessages, tools, think)
@@ -358,6 +364,17 @@ class ChatEngine(
     }
 
     fun cancel() = engine.cancel()
+
+    // same system turn and tools stream() builds, think off like "low" and most "auto" turns
+    suspend fun prime() = engine.prime(systemTurn(), toolSchemas())
+
+    // once per launch: the journal tops the prompt, a page written mid-chat = the phone rereads the whole chat (~1 min)
+    @Volatile private var journalSnapshot: String? = null
+
+    private suspend fun systemTurn(): String {
+        val journal = journalSnapshot ?: memory.journalText().also { journalSnapshot = it }
+        return if (journal.isBlank()) systemPrompt else "$systemPrompt\n\n$JOURNAL_HEADER$journal"
+    }
 
     suspend fun summarize(oldSummary: String, messages: List<MessageEntity>): String {
         val lines = messages.mapNotNull { message ->
@@ -631,7 +648,8 @@ class ChatEngine(
     private fun reasoningFor(request: ChatRequest, lastUser: String): Pair<String, Boolean> {
         if (request.ephemeral) return "low" to false
         return when (request.reasoning) {
-            "auto" -> routeReasoning(lastUser, request.idle)
+            // <|think|> tops the system turn, a flip makes the phone reread the whole chat (~1 min)
+            "auto" -> if (engine is LiteRtEngine) "low" to false else routeReasoning(lastUser, request.idle)
             "medium" -> "med" to request.think
             "high" -> "high" to request.think
             else -> "low" to request.think
@@ -775,6 +793,9 @@ Reason it through first. Then, on the last line and nothing after it, output onl
             "karaoke" to "go to karaoke together",
             "date" to "go out to eat together",
             "cards" to "play a game of blackjack",
+            "arcade" to "go to the arcade together",
+            "ski" to "go skiing together",
+            "cook" to "cook something together",
         )
         private const val KARAOKE_CLOSED = "The karaoke room is closed right now (there is no karaoke on the phone). " +
             "Tell Anon plainly, do not pretend to sing."
@@ -812,6 +833,9 @@ Reason it through first. Then, on the last line and nothing after it, output onl
             """{"type":"function","function":{"name":"enter_karaoke","description":"Start a karaoke date with Anon: you two pick a song and sing it together. Call it once the two of you agree to sing, then say your line - the karaoke starts when you finish talking. It tells you if the karaoke room is closed.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
             """{"type":"function","function":{"name":"play_cards","description":"Play a game of blackjack with Anon at the table, you deal. Call it once you two agree to play, then say your line - the table opens when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you want to play (private)."}}}}}""",
             """{"type":"function","function":{"name":"go_out_to_eat","description":"Go out for lunch or dinner with Anon at a restaurant, whether he is taking you out to eat or you asked him. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
+            """{"type":"function","function":{"name":"visit_arcade","description":"Go to the arcade with Anon: the claw machine or the cork-gun shooting gallery, taking turns. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
+            """{"type":"function","function":{"name":"ski_trip","description":"Go skiing with Anon: racing down side by side, dodging trees and rocks, best of three. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
+            """{"type":"function","function":{"name":"cook_together","description":"Cook a meal with Anon in the kitchen at home, the two of you on the same recipe. Call it once you two agree to cook, then say your line - you start cooking when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you want to cook together (private)."}}}}}""",
         )
         private val TOOL_SCHEMA_CHARS = TOOL_SCHEMAS.sumOf { it.length }
         private const val PLAN_MESSAGE_NAME = "\"name\":\"plan_message\""

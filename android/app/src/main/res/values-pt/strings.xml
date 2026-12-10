@@ -5,6 +5,9 @@
     <string name="setup_voice_title">Adicionar voz offline</string>
     <string name="setup_pick_title">Onde ela pensa desta vez?</string>
     <string name="setup_starting">Iniciando o Jun OS…</string>
+    <string name="setup_loading_model">Carregando a Jun na RAM… na primeira vez também compila os kernels da GPU, dá um minuto.</string>
+    <string name="setup_priming">Lendo a memória dela…</string>
+    <string name="setup_load_failed">Ela não conseguiu carregar: %1$s</string>
     <string name="setup_error_title">A configuração precisa de atenção</string>
     <string name="setup_needs_arm64">Esta versão precisa de um celular ARM de 64 bits.</string>
     <string name="setup_consent_body">Este aplicativo não oficial feito por fãs contém conteúdo adulto e diálogos gerados por IA. A arte do jogo continua sendo propriedade do seu criador e só é recuperada da sua própria cópia.</string>

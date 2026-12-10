@@ -1,0 +1,35 @@
+{
+ "w": 960,
+ "h": 640,
+ "focus": [
+  60,
+  50
+ ],
+ "layers": [
+  {
+   "src": "back.png?v=e510cc27",
+   "depth": "mid"
+  },
+  {
+   "src": "glow.png?v=1e7b64f3",
+   "depth": "far",
+   "fill": "var(--scene-tint, #ffe7bf)",
+   "blend": "screen",
+   "class": "lamp-glow"
+  },
+  {
+   "src": "bulb.png?v=1a37f2c3",
+   "depth": "near",
+   "fill": "var(--scene-tint, #ffe7bf)",
+   "class": "bulb"
+  }
+ ],
+ "props": {
+  "hand-back": {
+   "src": "hand-back.png?v=e71651bc"
+  },
+  "hand-front": {
+   "src": "hand-front.png?v=f8d70de0"
+  }
+ }
+}

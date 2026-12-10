@@ -266,14 +266,13 @@ jobs:
           }
 
       - name: Build JunSetup.exe and JunOS.exe
-        # ps2exe spits out a .NET Framework WPF binary, so this only
-        # builds on a windows runner. there's no cross compile from
-        # the linux jobs. powershell (5.1), not pwsh: ps2exe targets
-        # the framework host.
-        shell: powershell
         run: |
-          ./tools/build/build-installer-exe.ps1 -Manager -Version "1.0.${{ github.run_number }}.0"
-          ./tools/build/build-installer-exe.ps1 -Version "1.0.${{ github.run_number }}.0" -EmbedManager dist\JunOS.exe
+          foreach ($p in 'JunOS', 'JunSetup') {
+            dotnet build "windows/$p" -c Release -nologo -warnaserror "-p:Version=1.0.${{ github.run_number }}.0"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item windows/JunOS/bin/Release/net48/JunOS.exe, windows/JunSetup/bin/Release/net48/JunSetup.exe dist/
 
       - uses: actions/upload-artifact@v7
         with:

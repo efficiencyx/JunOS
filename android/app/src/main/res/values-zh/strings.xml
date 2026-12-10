@@ -5,6 +5,9 @@
     <string name="setup_voice_title">添加离线语音</string>
     <string name="setup_pick_title">这次她在哪里思考？</string>
     <string name="setup_starting">正在启动 Jun OS…</string>
+    <string name="setup_loading_model">正在把 Jun 载入内存… 首次启动还要编译 GPU 内核，请等一分钟。</string>
+    <string name="setup_priming">正在读取她的记忆…</string>
+    <string name="setup_load_failed">她没能加载：%1$s</string>
     <string name="setup_error_title">设置需要处理</string>
     <string name="setup_needs_arm64">此版本需要 64 位 ARM 手机。</string>
     <string name="setup_consent_body">这是一款非官方粉丝应用，包含成人内容和 AI 生成的对话。游戏美术作品仍归其创作者所有，且只会从你自己的副本中恢复。</string>

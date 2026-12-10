@@ -7,7 +7,8 @@ data class Trip(val where: String, val since: Long, val conversationId: Long)
 object Trips {
     @Volatile var current: Trip? = null
 
-    val TOOLS = mapOf("enter_shop" to "shop", "enter_karaoke" to "karaoke", "go_out_to_eat" to "date", "play_cards" to "cards")
+    val TOOLS = mapOf("enter_shop" to "shop", "enter_karaoke" to "karaoke", "go_out_to_eat" to "date", "play_cards" to "cards",
+        "visit_arcade" to "arcade", "ski_trip" to "ski", "cook_together" to "cook")
 
     private const val APOS = "['’]?"
     private val WORDS = mapOf(
@@ -15,6 +16,10 @@ object Trips {
         "karaoke" to "karaoke|sing together|sing with me|sing a song|go singing",
         "date" to "dinner|lunch|restaurant|eat out|go out to eat|grab (?:a bite|food|something to eat)|on a date|date night",
         "cards" to "blackjack|cards|card game",
+        "arcade" to "arcade|claw machine|crane game|game cent(?:er|re)|win (?:you |me )?a plushie",
+        "ski" to "ski|skiing|go skiing|the slopes|snowboard(?:ing)?|ski trip",
+        "cook" to "cook(?:ing)? (?:together|with me|something|dinner|lunch|for us)|make (?:dinner|lunch|something) together" +
+            "|bake (?:something )?together",
     ).mapValues { Regex("\\b(?:${it.value})\\b") }
     private val TAG = Regex("\\[[^]]*]")
     private val NOT_A_NO = Regex("why (?:not|don${APOS}t we)|can${APOS}t wait|not gonna say no")

@@ -6,7 +6,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.efficiencyx.junos.inference.ChatEngine
 import com.efficiencyx.junos.inference.ChatMessage
 import com.efficiencyx.junos.inference.LiteRtEngine
-import com.efficiencyx.junos.inference.PrefixCache
 import com.efficiencyx.junos.inference.TurnEvent
 import com.efficiencyx.junos.setup.ModelStore
 import com.google.ai.edge.litertlm.Backend
@@ -18,8 +17,8 @@ import org.junit.runner.RunWith
 
 // a chat the way ChatEngine drives LiteRtEngine: live context on the
 // last user turn, a tool round, think flipping. logs time to first
-// event per turn. with clone() around (-PlitertlmLocal) the prefix
-// cache should make every turn after the first one fast.
+// event per turn. the live session should make every turn after the
+// first one fast.
 @RunWith(AndroidJUnit4::class)
 class LiteRtTurnsProbeTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -31,7 +30,6 @@ class LiteRtTurnsProbeTest {
         val backend = if (InstrumentationRegistry.getArguments().getString("backend") == "cpu") Backend.CPU() else Backend.GPU()
         val engine = LiteRtEngine(models, backend)
         engine.ensureLoaded()
-        Log.i(TAG, "cache supported=${PrefixCache.supported}")
         val system = context.assets.open("system_prompt.txt").bufferedReader().use { it.readText() }
             .replace(Regex("(?m)^<!--/?tools-->\\R"), "")
         val history = mutableListOf(ChatMessage("system", system))
@@ -59,8 +57,8 @@ class LiteRtTurnsProbeTest {
                     calls.forEach { messages += ChatMessage("tool", """{"wearing":["witch_hat","hoodie","skirt"]}""", toolName = it.name) }
                 }
                 history += ChatMessage("user", said)
-                engine.warm(history, ChatEngine.TOOL_SCHEMAS, think)
                 history += ChatMessage("assistant", reply.trim().ifEmpty { "..." })
+                engine.warm(history, ChatEngine.TOOL_SCHEMAS, think)
                 // him reading her reply
                 delay(10_000)
             }

@@ -1,4 +1,4 @@
-import { affection, buildCard, configureTts, fetchGauges, openMood, present, refreshGauges, speakLine, trust, tension } from '../core/speech-card.js?v=29';
+import { affection, buildCard, configureTts, fetchGauges, openMood, present, refreshGauges, speakLine, trust, tension } from '../core/speech-card.js?v=30';
 import { gaugeTier } from '../core/mood-tier.js?v=6';
 import { hooks } from '../outfit/hooks.js?v=1';
 import { OPEN_LINES } from './open-lines.js?v=4';

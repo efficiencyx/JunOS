@@ -1,0 +1,254 @@
+{
+ "w": 1200,
+ "h": 280,
+ "anchor": "top",
+ "layers": [
+  {
+   "src": "table.png?v=3effaeba",
+   "depth": "near"
+  },
+  {
+   "src": "flame.png?v=e0130ea8",
+   "depth": "near",
+   "class": "flame"
+  }
+ ],
+ "slots": {
+  "plateHer": {
+   "x": 600,
+   "y": 40,
+   "class": "food"
+  },
+  "plateMe": {
+   "x": 588,
+   "y": 124,
+   "class": "food"
+  }
+ },
+ "food": {
+  "club-her": {
+   "src": "food/club-her.png?v=09279d34",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "ramen-her": {
+   "src": "food/ramen-her.png?v=1c284a05",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "omurice-her": {
+   "src": "food/omurice-her.png?v=6bad5118",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "curry-her": {
+   "src": "food/curry-her.png?v=94b599e1",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "salad-her": {
+   "src": "food/salad-her.png?v=4472f357",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "pizza-her": {
+   "src": "food/pizza-her.png?v=f7a3a72b",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "coffee-her": {
+   "src": "food/coffee-her.png?v=0aa6952e",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "lemonade-her": {
+   "src": "food/lemonade-her.png?v=dca7cac8",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "steak-her": {
+   "src": "food/steak-her.png?v=7daba9ae",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "carbonara-her": {
+   "src": "food/carbonara-her.png?v=48e6d887",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "sushi-her": {
+   "src": "food/sushi-her.png?v=613685ea",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "risotto-her": {
+   "src": "food/risotto-her.png?v=df6a4fd5",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "fish-her": {
+   "src": "food/fish-her.png?v=5db037c3",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "wine-her": {
+   "src": "food/wine-her.png?v=76e0ef3c",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "tiramisu-her": {
+   "src": "food/tiramisu-her.png?v=a8cd86ab",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "cheesecake-her": {
+   "src": "food/cheesecake-her.png?v=b2a786e7",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "club-me": {
+   "src": "food/club-me.png?v=db10a88c",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "ramen-me": {
+   "src": "food/ramen-me.png?v=ba55943b",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "omurice-me": {
+   "src": "food/omurice-me.png?v=e8b9e352",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "curry-me": {
+   "src": "food/curry-me.png?v=b5a73dde",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "salad-me": {
+   "src": "food/salad-me.png?v=ebe90923",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "pizza-me": {
+   "src": "food/pizza-me.png?v=c9223d20",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "coffee-me": {
+   "src": "food/coffee-me.png?v=4ec6c39a",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "lemonade-me": {
+   "src": "food/lemonade-me.png?v=b77161dc",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "steak-me": {
+   "src": "food/steak-me.png?v=e490e4e3",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "carbonara-me": {
+   "src": "food/carbonara-me.png?v=171149e5",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "sushi-me": {
+   "src": "food/sushi-me.png?v=c52a9692",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "risotto-me": {
+   "src": "food/risotto-me.png?v=2e9797c8",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "fish-me": {
+   "src": "food/fish-me.png?v=ddbb0cb7",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "wine-me": {
+   "src": "food/wine-me.png?v=8bb041bd",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "tiramisu-me": {
+   "src": "food/tiramisu-me.png?v=3fb4f780",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "cheesecake-me": {
+   "src": "food/cheesecake-me.png?v=710e6a93",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  }
+ }
+}

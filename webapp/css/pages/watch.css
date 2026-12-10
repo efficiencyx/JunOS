@@ -9,7 +9,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button:disabled { cursor: default; opacity: .45; }
 .watch-layout { position: relative; height: 100%; }
 .room { position: absolute; inset: 0; overflow: hidden; background: #0d0b14; }
-.room svg { display: block; width: 100%; height: 100%; opacity: .55; }
+.room .px-room { opacity: .55; }
 .screen { position: absolute; z-index: 3; left: 3vw; top: calc(70px + env(safe-area-inset-top)); width: var(--screen-w); aspect-ratio: 16 / 9; max-height: calc(100% - 200px); background: #000; box-shadow: 0 18px 50px #000a; }
 .screen video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
 body:not(.watching) .screen video { visibility: hidden; }

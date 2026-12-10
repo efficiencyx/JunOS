@@ -1,0 +1,116 @@
+@import url("../subpage.css?v=1");
+/* arcade, ski and cook. the 3D canvas is the room. between games
+   she stands on the left over a dimmed still of it, while you play
+   she's gone (body.playing) and her lines come in as a caption */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; height: 100dvh; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .45; }
+.outing { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+
+.view { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; transition: filter .3s; }
+body:not(.playing) .view { filter: brightness(.5) saturate(.8); }
+#stage { position: absolute; z-index: 3; inset: -22% 42% 0 0; pointer-events: none; }
+#stage canvas { display: block; }
+#stage .wardrobe-reaction { z-index: 4; }
+.playing #stage { visibility: hidden; }
+#stageStatus { position: absolute; z-index: 6; top: calc(max(30px, env(safe-area-inset-top)) + 26px); right: 20px; max-width: min(46%, 360px); font-size: 12px; background: color-mix(in srgb, var(--bg-2) 87%, transparent); border-radius: 4px; padding: 6px 10px; }
+#stageStatus:empty { display: none; }
+
+.game { display: contents; }
+.hud { position: absolute; z-index: 7; top: calc(max(18px, env(safe-area-inset-top)) + 50px); left: 50%; transform: translateX(-50%); display: flex; justify-content: center; align-items: center; gap: 24px; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--bg-2) 82%, transparent); font: 600 14px/1.3 ui-monospace, monospace; color: var(--fg); white-space: nowrap; }
+.hud:not(:has(span:not(:empty))) { display: none; }
+.hud span:empty { display: none; }
+.panel { position: absolute; z-index: 7; right: max(6vw, 16px); top: 50%; transform: translateY(-50%); width: min(36vw, 420px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 4px; background: color-mix(in srgb, var(--bg-2) 90%, transparent); }
+.playing .panel { top: auto; right: auto; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(60vw, 520px); }
+.panel:empty { display: none; }
+.panel p { flex-basis: 100%; margin: 0; text-align: center; }
+.panel .big { font: italic 400 clamp(20px, 2.4vw, 30px)/1.2 var(--serif); }
+.pick, .go { min-height: 40px; padding: 0 16px; border: 1px solid var(--border-2); border-radius: 4px; background: var(--bg-3); color: var(--fg); }
+.pick:not(:disabled):hover { background: var(--bg-4); }
+.go { border-color: var(--accent); background: var(--accent); color: var(--bg); font-weight: 600; }
+.go:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 80%, white); }
+.picker { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+.picker .pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; }
+.picker small { font: 600 11px/1.2 ui-monospace, monospace; opacity: .75; }
+.panel:has(> .picker .machine) { background: none; padding: 0; gap: 12px; }
+.picker .machine { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 0 0 10px; overflow: hidden; text-align: left; background: color-mix(in srgb, var(--bg-2) 90%, transparent); }
+.machine img { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 6px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 22%, var(--bg-3)), var(--bg-2) 75%); }
+.machine .name, .machine small { padding: 0 12px; }
+.machine .name { font: italic 400 clamp(17px, 1.7vw, 21px)/1.2 var(--serif); }
+.machine small { font: 12px/1.3 system-ui, sans-serif; opacity: .7; }
+.machine small.tally { font: 600 11px/1.3 ui-monospace, monospace; opacity: 1; color: var(--accent); }
+.picker .machine:not(:disabled):hover { background: color-mix(in srgb, var(--bg-2) 90%, transparent); border-color: var(--accent); }
+.machine:not(:disabled):hover img { filter: brightness(1.12); }
+.panel:has(> .picker .dish) { width: min(50vw, 640px); }
+.picker:has(> .dish) { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.picker .dish { padding-bottom: 8px; }
+.dish .name, .dish small { padding: 0 8px; }
+.dish .name { font-size: clamp(14px, 1.3vw, 17px); }
+.lane .pick { min-height: 32px; justify-self: start; }
+
+.composer { position: absolute; z-index: 8; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(92vw, 420px); margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.composer-row { display: flex; gap: 8px; width: 100%; }
+.composer input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid var(--border-2); border-radius: 4px; background: color-mix(in srgb, var(--bg-2) 87%, transparent); color: var(--fg); font: inherit; }
+.composer input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.composer button { min-height: 42px; padding: 0 16px; border: 1px solid var(--border-2); border-radius: 4px; background: transparent; color: var(--fg); font-size: 12px; white-space: nowrap; }
+.composer button:not(:disabled):hover { background: var(--bg-3); }
+.say-open { display: none; }
+.composer .say-open { background: color-mix(in srgb, var(--bg-2) 87%, transparent); }
+.composer.tucked .composer-row { display: none; }
+.composer.tucked .say-open { display: block; }
+.last-line { display: none; }
+.playing .last-line:not(:empty) { display: block; position: fixed; z-index: 9; top: calc(max(18px, env(safe-area-inset-top)) + 84px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(90vw, 620px); margin: 0; padding: 6px 12px; border-radius: 4px; background: color-mix(in srgb, var(--bg-2) 87%, transparent); text-align: center; font: italic 15px/1.4 var(--serif); overflow-wrap: anywhere; }
+
+.lane { position: absolute; z-index: 7; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); right: 14px; width: min(56vw, 260px); display: grid; gap: 6px; padding: 8px 10px; border-radius: 4px; background: color-mix(in srgb, var(--bg-2) 87%, transparent); font-size: 12px; }
+.lane i { display: block; height: 4px; border-radius: 2px; background: var(--bg-4); overflow: hidden; }
+.lane b { display: block; height: 100%; width: 0; background: var(--accent); }
+.meter { position: relative; width: 100%; height: 12px; border-radius: 2px; background: var(--bg-3); overflow: hidden; }
+.meter .zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.meter .needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--fg); }
+.meter .time { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); }
+
+/* claw: tries as pips, a stick for thumbs, DROP with the timer
+   as a ring around it. none of it sits over the prize pit */
+.pips { display: inline-flex; align-items: center; gap: 5px; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--fg); }
+.pips i.on { background: var(--fg); }
+.pips .prize { width: 11px; height: 11px; border: none; border-radius: 3px; background: var(--c); margin-left: 3px; }
+.playing .panel:has(> .claw-pad) { left: 0; right: 0; width: auto; transform: none; padding: 0 max(4vw, 16px); background: none; bottom: calc(18px + env(safe-area-inset-bottom)); }
+.claw-pad { display: flex; align-items: flex-end; justify-content: space-between; width: 100%; }
+.claw-pad p { flex-basis: auto; align-self: center; padding: 4px 10px; border-radius: 4px; background: color-mix(in srgb, var(--bg-2) 82%, transparent); color: var(--muted); font-size: 12px; }
+.claw-pad p.who { color: var(--fg); }
+.stick { position: relative; width: 120px; height: 120px; border-radius: 50%; border: 1px solid var(--border-2); background: color-mix(in srgb, var(--bg-2) 70%, transparent); touch-action: none; }
+.stick b { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: var(--accent); transform: translate(calc(var(--x, 0) * 35px), calc(var(--y, 0) * 35px)); }
+.stick.ghost b { opacity: .45; }
+.drop-ring { padding: 5px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--t, 1) * 1turn), var(--bg-4) 0); }
+.drop-ring .go { width: 92px; height: 92px; padding: 0; border-radius: 50%; border: 3px solid var(--bg); font-size: 16px; letter-spacing: .04em; }
+@media (pointer: fine) { .stick { visibility: hidden; } }
+
+@media (max-width: 760px) {
+  #stage { inset: -8% 0 38%; }
+  .panel { left: 10px; right: 10px; top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); transform: none; width: auto; }
+  .playing .panel { left: 10px; right: 10px; transform: none; width: auto; bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .playing .panel:has(> .claw-pad) { bottom: calc(64px + env(safe-area-inset-bottom)); padding: 0 6px; }
+  .claw-pad p:not(.who) { display: none; }
+  .machine .name { font-size: 16px; }
+  .panel:has(> .picker .dish) { width: auto; }
+  .picker:has(> .dish) { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dish img { aspect-ratio: 2 / 1; object-fit: cover; margin-bottom: 2px; }
+  .dish .name { font-size: 13px; }
+  .dish small { font-size: 10px; }
+  .composer { right: 10px; width: calc(100vw - 20px); }
+  .lane { bottom: auto; top: calc(max(18px, env(safe-area-inset-top)) + 84px); right: 10px; }
+  .hud { gap: 14px; font-size: 13px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #stage { inset: -10% 50% 0 0; }
+  .panel { width: 46vw; }
+  .composer { width: 48vw; bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

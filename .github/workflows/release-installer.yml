@@ -2,7 +2,7 @@ name: Release installer
 
 # push a v* tag and this builds JunSetup-<tag>.exe, JunOS.exe
 # (the start/stop/update window install.ps1 downloads) and
-# JunOS-<tag>.apk (the android app) and puts them, the three
+# JunOS-<tag>.apk (the android app) and puts them, the two
 # install scripts and their SHA256SUMS on a DRAFT release for
 # that tag. the exe is pinned: it carries the tag and the commit the
 # tag points at, and install.ps1 refuses to set up anything else.
@@ -39,9 +39,10 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build
-        # powershell (5.1), not pwsh: ps2exe emits a .NET Framework WPF binary
-        # and targets the framework host.
-        shell: powershell
+        # windows/ is plain C# on .NET Framework 4.8, every windows 10/11
+        # has the runtime. builds are deterministic, the same tag
+        # rebuilt anywhere gives the same bytes.
+        shell: pwsh
         # the ref goes in through the environment, not the script text.
         # a tag name can hold $( ) and powershell would run it.
         env:
@@ -57,14 +58,20 @@ jobs:
             $out = "dist\JunSetup-$($env:JUN_RELEASE_REF).exe"
           }
           $tag = $env:JUN_RELEASE_REF -replace '^v', '' -replace '-.*$', ''
-          # ps2exe wants a 4 part numeric version and a tag like v1.2 is not
-          # one. pad it, and fall back for workflow_dispatch where ref_name is
-          # a branch.
+          # assembly versions are 4 numeric parts and a tag like v1.2 is
+          # not one. pad it, and fall back for workflow_dispatch where
+          # ref_name is a branch.
           if ($tag -notmatch '^\d+(\.\d+)*$') { $tag = '0.0.0' }
           $parts = @($tag -split '\.') + @('0', '0', '0', '0')
-          # manager first, the setup exe carries a copy of it
-          ./tools/build/build-installer-exe.ps1 -Manager -Version ($parts[0..3] -join '.') -OutputPath dist\JunOS.exe
-          ./tools/build/build-installer-exe.ps1 -Version ($parts[0..3] -join '.') -OutputPath $out -EmbedManager dist\JunOS.exe @pin
+          $version = $parts[0..3] -join '.'
+          $pinArgs = if ($pin.PinRef) { "-p:JunPinnedRef=$($pin.PinRef)", "-p:JunPinnedSha=$($pin.PinSha)" } else { @() }
+          dotnet build windows/JunOS -c Release -nologo "-p:Version=$version"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build windows/JunSetup -c Release -nologo "-p:Version=$version" @pinArgs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item windows/JunOS/bin/Release/net48/JunOS.exe dist/JunOS.exe
+          Copy-Item windows/JunSetup/bin/Release/net48/JunSetup.exe $out
 
       - uses: actions/upload-artifact@v7
         with:
@@ -206,11 +213,11 @@ jobs:
           for f in "$exe" JunOS.exe "$apk" "$linuxfix"; do
             [ -f "dist/$f" ] || { echo "::error::dist/$f missing, the build job named it something else"; exit 1; }
           done
-          cp install.sh install.ps1 installer-gui.ps1 dist/
+          cp install.sh install.ps1 dist/
           # JunBridge needs the game's own assemblies to build, so it's
           # attached to the draft by hand. a re-run of this job puts its
           # line in SHA256SUMS, the installers won't take it without one
-          sums=("$exe" JunOS.exe "$apk" "$linuxfix" install.sh install.ps1 installer-gui.ps1)
+          sums=("$exe" JunOS.exe "$apk" "$linuxfix" install.sh install.ps1)
           if gh release download "$TAG" -p "JunBridge-$TAG.dll" -D dist 2>/dev/null; then sums+=("JunBridge-$TAG.dll"); fi
           (cd dist && sha256sum "${sums[@]}" > SHA256SUMS)
 
@@ -233,4 +240,4 @@ jobs:
             case "$TAG" in *-security) ;; *-*) pre="--prerelease" ;; esac
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes $pre
           fi
-          gh release upload "$TAG" "dist/$exe" dist/JunOS.exe "dist/$apk" "dist/$linuxfix" dist/install.sh dist/install.ps1 dist/installer-gui.ps1 dist/SHA256SUMS --clobber
+          gh release upload "$TAG" "dist/$exe" dist/JunOS.exe "dist/$apk" "dist/$linuxfix" dist/install.sh dist/install.ps1 dist/SHA256SUMS --clobber

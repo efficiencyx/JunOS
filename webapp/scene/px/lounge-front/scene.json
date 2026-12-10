@@ -1,0 +1,11 @@
+{
+ "w": 1536,
+ "h": 640,
+ "fit": "height",
+ "layers": [
+  {
+   "src": "table.png?v=1c0b5cf7",
+   "depth": "near"
+  }
+ ]
+}

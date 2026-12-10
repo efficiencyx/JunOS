@@ -2,9 +2,9 @@
   "id": "jun-lora-e2b-v9-litertlm",
   "display_name": "Jun LoRA E2B v9 (LiteRT)",
   "repository": "efficiencyx/Jun-LoRA-E2B-LiteRT",
-  "quant": "int4-b32",
+  "quant": "int4-c-fp16",
   "filename": "model.litertlm",
-  "download_url": "https://huggingface.co/efficiencyx/Jun-LoRA-E2B-LiteRT/resolve/4f44fe15a27890b403be33bb44383ece996490e2/model.litertlm?download=true",
-  "size": 2859358352,
-  "sha256": "b9c370bb92786b2e267428370808a2b5bf4dd94e6c3f0407f7798fc9b2a525da"
+  "download_url": "https://huggingface.co/efficiencyx/Jun-LoRA-E2B-LiteRT/resolve/2dadb40ce9961bae6f20e64655ba3a906e574ca1/model.litertlm?download=true",
+  "size": 2389655552,
+  "sha256": "a75eb777f636b714b18968d65e2dd194af28fe1de8afe1c4c21d3545516fea4c"
 }

@@ -1,14 +1,14 @@
 import * as Live2D from '../live2d/live2d.js?v=94';
 import { BODY_VARIANTS, CLOTHING_VARIANTS, COLOR_GROUPS, ITEMS, ITEM_COLOR_GROUPS, ITEM_VARIANTS, VARIANTS } from '../outfit/catalog.js?v=7';
-import { fillTile, makeOptOrb, makeSwatch, makeTile, openTilePopup, syncOptionsPopup, wdMoveGhost, wdShowGhost } from './tiles.js?v=61';
+import { fillTile, makeOptOrb, makeSwatch, makeTile, openTilePopup, syncOptionsPopup, wdMoveGhost, wdShowGhost } from './tiles.js?v=62';
 import { state, variantState } from '../outfit/current.js?v=8';
 import { itemThumb, variantThumb } from './tile-bake.js?v=50';
-import { looksOpen, toggleLooks } from './looks.js?v=61';
+import { looksOpen, toggleLooks } from './looks.js?v=62';
 import { reset, setItem } from '../outfit/apply.js?v=50';
 import { wornDrawableMap, wornHitAt, wornLabel, wornRemove, wornWear } from './worn.js?v=51';
-import { buildWardrobeSection, syncModTiles } from '../mods/section.js?v=61';
-import { activate, playOutro } from './reactions.js?v=99';
-import { refreshColorButtons } from './color-picker.js?v=61';
+import { buildWardrobeSection, syncModTiles } from '../mods/section.js?v=62';
+import { activate, playOutro } from './reactions.js?v=100';
+import { refreshColorButtons } from './color-picker.js?v=62';
 import { hooks } from '../outfit/hooks.js?v=1';
 import { t } from '../core/i18n.js?v=3';
 

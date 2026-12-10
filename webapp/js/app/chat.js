@@ -1,9 +1,9 @@
-import { armFollowup, armIdleAfterReply, cancelActiveIdleNudge, cancelAutoReset, cancelIdleNudge, composerPlaceholder, consolidating, fleeActive, reportActivity, resetIdleNudge, scheduleAutoReset, setCancelActiveIdleNudge, setConsolidating, showConsolidatingBubble, startFleeLock, syncConsolidationStatus } from './consolidation.js?v=155';
+import { armFollowup, armIdleAfterReply, cancelActiveIdleNudge, cancelAutoReset, cancelIdleNudge, composerPlaceholder, consolidating, fleeActive, reportActivity, resetIdleNudge, scheduleAutoReset, setCancelActiveIdleNudge, setConsolidating, showConsolidatingBubble, startFleeLock, syncConsolidationStatus } from './consolidation.js?v=163';
 import { chatInput, messagesEl, modelSelect, reasoningSelect, sendBtn, sendButtonIdleMarkup, sendButtonStopMarkup, thinkChk } from './dom.js?v=77';
-import { announceMobileReply, hideFaceBubble, scheduleFaceBubbleHide, setLatestAssistantReply, showFaceBubble } from './face-bubble.js?v=103';
+import { announceMobileReply, hideFaceBubble, scheduleFaceBubbleHide, setLatestAssistantReply, showFaceBubble } from './face-bubble.js?v=104';
 import { appendDebugReply, appendDebugThinking, beginDebugTurn, logToolStatus, setDebugPrompt } from './logging.js?v=78';
 import { loadMood } from './mood.js?v=95';
-import { refreshSidebar } from './sidebar.js?v=155';
+import { refreshSidebar } from './sidebar.js?v=163';
 import { applyActions, makeNameFilter, makeStreamBuffer } from './stream-filters.js?v=123';
 import { localTimeString, phoneMode } from '../core/util.js?v=1';
 import * as Names from '../core/names.js?v=1';
@@ -12,14 +12,14 @@ import { apiJson } from '../core/api.js?v=1';
 import * as ChatAPI from '../core/chat-api.js?v=9';
 import * as Mods from '../mods/mods.js?v=121';
 import * as Outfit from '../outfit/outfit.js?v=120';
-import * as Cards from './cards.js?v=48';
+import * as Cards from './cards.js?v=54';
 import * as Achievements from '../achievements/achievements.js?v=11';
 import * as History from './history.js?v=2';
-import * as TTS from '../voice/tts.js?v=156';
-import * as Voice from '../voice/voice.js?v=157';
-import * as VoiceMode from '../voice/voicemode.js?v=104';
+import * as TTS from '../voice/tts.js?v=157';
+import * as Voice from '../voice/voice.js?v=158';
+import * as VoiceMode from '../voice/voicemode.js?v=105';
 import { DevHud, abortFn, currentConversationId, messages, setAbortFn, setRenderVoiceDraft, setStopActiveStream, stopActiveStream } from './session.js?v=1';
-import { appendMsg, followLatest, renderMarkdown, updateEmptyState } from './messages.js?v=32';
+import { appendMsg, followLatest, renderMarkdown, updateEmptyState } from './messages.js?v=33';
 import { setComposerText } from './composer.js?v=3';
 import { t } from '../core/i18n.js?v=3';
 
@@ -49,9 +49,9 @@ function actionButton(icon, label, cls) {
 
 // only her latest reply gets these, regenerate and the rating
 // both act on the newest assistant row server side
-// a reply loaded from history doesn't know its model, the export
-// says null then rather than whatever the picker shows now
-export function addReplyActions(message, model = null) {
+// a reply loaded from history doesn't know its model or its trace,
+// the export says null then rather than whatever the picker shows now
+export function addReplyActions(message, model = null, thinking = '') {
   document.querySelectorAll('.msg-actions').forEach(el => el.remove());
   const row = document.createElement('div');
   row.className = 'msg-actions';
@@ -67,7 +67,7 @@ export function addReplyActions(message, model = null) {
     up.classList.toggle('selected', next === 1);
     down.classList.toggle('selected', next === -1);
     try {
-      const r = await apiJson('ratings.php?action=rate', { conversation_id: currentConversationId, rating: next, model });
+      const r = await apiJson('ratings.php?action=rate', { conversation_id: currentConversationId, rating: next, model, thinking });
       if (!r.ok) throw new Error('http ' + r.status);
     } catch (e) {
       up.classList.remove('selected');
@@ -211,7 +211,7 @@ export function sendAudioFromVoice(b64, onUnsupported) {
 // guillotine her mid-sentence. the 1.5s floor is for TTS off, so
 // the line is at least readable before it's gone.
 function leaveFor(where) {
-  const href = { karaoke: 'karaoke.html', date: 'date.html', watch: 'watch.html' }[where] || 'wardrobe.html';
+  const href = ['karaoke', 'date', 'watch', 'arcade', 'ski', 'cook'].includes(where) ? where + '.html' : 'wardrobe.html';
   const t0 = Date.now();
   const tick = () => {
     if (TTS.isSpeaking() || Date.now() - t0 < 1500) return setTimeout(tick, 250);
@@ -487,7 +487,7 @@ export function runChat({ idle, cue = '', ephemeral, audio, voice, invite = '', 
           if (!overheard) messages.push({ role: 'assistant', content: '...' });
         } else if (visible.trim()) {
           messages.push({ role: 'assistant', content: visible });
-          if (!ephemeral) addReplyActions(draft, model);
+          if (!ephemeral) addReplyActions(draft, model, thinking);
         } else {
           draft.remove();
           // actions only, the row is stored and a reload pushes '' for it too

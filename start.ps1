@@ -131,8 +131,7 @@ function Get-GpuSignature {
 
 # php can't see the card, OMEGA_GPU_VRAM_MB is the only way
 # default_num_ctx() hears its size. same probe as install.ps1,
-# keep Get-AmdMemoryMb byte for byte the same as the copies there
-# and in installer-gui.ps1.
+# keep Get-AmdMemoryMb byte for byte the same as the copy there.
 function Get-AmdMemoryMb([object[]]$controllers) {
     $entries = @(Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Video\*\000*' -ErrorAction SilentlyContinue)
     $capMb = 4095

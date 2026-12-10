@@ -174,7 +174,7 @@ class Achievements(private val context: Context, private val database: JunDataba
         private val TIERS = listOf("bronze", "silver", "gold", "diamond")
 
         // the only stats the browser may bump, same as ACH_CLIENT_STATS
-        val CLIENT_STATS = setOf("bj_won", "bj_lost", "bj_natural", "bj_bust")
+        val CLIENT_STATS = setOf("bj_won", "bj_lost", "bj_natural", "bj_bust", "claw_prizes", "ski_wins", "cook_perfect")
 
         // no karaoke, no web search, no memory pass on the phone
         private val PHONE_CANT = setOf("songs", "searches", "cab_filed", "cab_streak", "cab_shredded", "cab_waited")

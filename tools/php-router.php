@@ -23,6 +23,7 @@ function router_request_host(): string {
 function router_serve_static(string $path, string $method): never {
     $types = [
         'css' => 'text/css; charset=utf-8',
+        'glb' => 'model/gltf-binary',
         'gif' => 'image/gif',
         'html' => 'text/html; charset=utf-8',
         'ico' => 'image/x-icon',

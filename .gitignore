@@ -68,8 +68,10 @@ letsencrypt/
 tools/render/clothing-render.html
 tools/render/clothing-render.js
 
-# build output from tools/build/build-installer-exe.ps1, and the exe
+# dotnet build output from windows/, and the exe
 # `gh run download` drops wherever you run it
+windows/**/bin/
+windows/**/obj/
 dist/
 JunSetup*.exe
 # install.ps1 downloads this into her folder, and renames a running

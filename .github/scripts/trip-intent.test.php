@@ -29,6 +29,12 @@ $eq('asked on a date', trip_guess_invite('wanna go on a date?', ''), 'date');
 $eq('set a date is no invite', trip_guess_invite("let's set a date for the move", ''), '');
 $eq('cinema invite', trip_guess_invite("let's go to the cinema", ''), 'watch');
 $eq('the movies', trip_guess_invite('wanna go to the movies?', ''), 'watch');
+$eq('arcade invite', trip_guess_invite("let's hit the arcade", ''), 'arcade');
+$eq('claw machine', trip_guess_invite('wanna try the claw machine?', ''), 'arcade');
+$eq('ski invite', trip_guess_invite("let's go skiing this weekend", ''), 'ski');
+$eq('ski is not skip', trip_guess_invite("let's skip it", ''), '');
+$eq('cook invite', trip_guess_invite('wanna cook dinner together?', ''), 'cook');
+$eq('i cooked is no invite', trip_guess_invite('I cooked dinner yesterday', ''), '');
 
 $eq('reply yes', trip_reply_accepts("[A:happy] Yes! Let's go, I'll grab my coat."), true);
 $eq('reply cant wait', trip_reply_accepts("Can't wait!"), true);

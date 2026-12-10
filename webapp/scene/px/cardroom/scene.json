@@ -1,0 +1,27 @@
+{
+ "w": 960,
+ "h": 640,
+ "key": {
+  "x": 50,
+  "y": 4,
+  "r": 76
+ },
+ "layers": [
+  {
+   "src": "back.png?v=4d52e4da",
+   "depth": "mid"
+  },
+  {
+   "src": "haze.png?v=5179c1ba",
+   "depth": "far"
+  }
+ ],
+ "props": {
+  "deck": {
+   "src": "deck.png?v=12a34c86"
+  },
+  "chips": {
+   "src": "chips.png?v=c18df6b0"
+  }
+ }
+}

@@ -1,8 +1,7 @@
 /* welcome back: the landing outside his door, his hand, his
    phone. lock screen first, then her thread. app/welcome.js
-   builds it. the room
-   and both hand layers are scene/*.svg INLINED, so --scene-tint
-   and the sky properties skybox.js puts on :root reach them. */
+   builds it. the room is scene/px/hallway, its bulb and glow
+   layers are filled with --scene-tint. */
 
 .welcome-phone-scene {
   /* --pw is the phone's width, everything else is cut from it.
@@ -31,9 +30,7 @@
 }
 
 .wp-room,
-.wp-room > svg,
-.wp-hand,
-.wp-hand > svg {
+.wp-hand {
   position: absolute;
   inset: 0;
   display: block;
@@ -56,7 +53,7 @@
   82% { opacity: 1; }
 }
 
-/* the rig is the 520x1000 box both hand svgs are drawn in, and
+/* the rig is the 520x1000 box both hand pngs are drawn in, and
    the phone sits at exactly x 100-400, y 100-715 of it. so the
    rig is pw * 520/300 wide, the phone's centre is .8333pw from
    its left edge, and .95pw of rig hangs under the phone. that
@@ -303,7 +300,7 @@
 }
 .wp-call span { color: var(--danger); font-weight: 600; }
 
-/* the thumb from hand-front.svg comes in over the right edge
+/* the thumb from hand-front.png comes in over the right edge
    at about this height, the extra right padding keeps the send
    button out from under it */
 .wp-composer {

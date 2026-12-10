@@ -15,12 +15,12 @@ import * as ChatAPI from './core/chat-api.js?v=9';
 import { applyI18n, locale, t } from './core/i18n.js?v=3';
 import * as Names from './core/names.js?v=1';
 import * as Prefs from './core/prefs.js?v=11';
-import { say } from './core/speech-card.js?v=29';
+import { say } from './core/speech-card.js?v=30';
 import { localTimeString, mealNow } from './core/util.js?v=1';
 import * as Live2D from './live2d/live2d.js?v=94';
 import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=1';
-import { startSkybox } from './trip/skybox.js?v=2';
+import * as Scene from './trip/scene.js?v=7';
+import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
 
 async function main() {
@@ -37,8 +37,8 @@ async function main() {
   const ticket = document.getElementById('kitchen');
   const ticketText = document.getElementById('kitchenText');
 
-  // first column is the dish's drawing in scene/table.svg
-  // (#fd-<key>), last is seconds in the kitchen. the wait is the slower
+  // first column is the dish's sprite in scene/px/table/food
+  // (<key>-me/-her), last is seconds in the kitchen. the wait is the slower
   // of the two plates, so two drinks is half a minute and a steak
   // next to a risotto is ~4 min of having to actually talk
   const MENU = {
@@ -69,11 +69,12 @@ async function main() {
   // somewhere else is worse than never varying at all. next date
   // is somewhere new.
   const VENUES = [
-    { name: 'Trattoria La Lanterna', scene: 'diner-lantern.svg' },
-    { name: 'Café Marigold', scene: 'diner-marigold.svg' },
-    { name: 'The counter on Vane Street', scene: 'diner-counter.svg' },
+    { name: 'Trattoria La Lanterna', scene: 'diner-lantern' },
+    { name: 'Café Marigold', scene: 'diner-marigold' },
+    { name: 'The counter on Vane Street', scene: 'diner-counter' },
   ];
   let venue = VENUES[0];
+  let tableRoom = null;
   const meal = mealNow();
   const dishes = MENU[meal];
   document.body.dataset.meal = meal;
@@ -314,10 +315,10 @@ async function main() {
   async function serve() {
     served = true;
     clearInterval(kitchen.timer);
+    const table = await tableRoom;
     for (const who of ['me', 'her']) {
-      const food = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-      food.setAttribute('href', '#fd-' + dishes.find(d => d[1] === picks[who])[0]);
-      document.getElementById(who === 'me' ? 'plateMe' : 'plateHer').replaceChildren(food);
+      const key = dishes.find(d => d[1] === picks[who])[0];
+      Scene.place(table, who === 'me' ? 'plateMe' : 'plateHer', key + '-' + who);
     }
     document.body.classList.add('served');
     ticket.hidden = true;
@@ -382,9 +383,9 @@ async function main() {
   // day. at least it moves.
   const seed = (trip && Number(trip.since)) || Math.floor(Date.now() / 864e5);
   venue = VENUES[Math.abs(seed) % VENUES.length];
-  document.body.dataset.venue = venue.scene.replace(/^diner-|\.svg$/g, '');
-  Scene.inject('.room', 'scene/' + venue.scene + '?v=2');
-  Scene.inject('.table', 'scene/table.svg?v=3');
+  document.body.dataset.venue = venue.scene.replace(/^diner-/, '');
+  Scene.room('.room', venue.scene);
+  tableRoom = Scene.room('.table', 'table');
   conversationId = trip ? Number(trip.conversation_id) || 0 : 0;
 
   await Prefs.pullFromServer();

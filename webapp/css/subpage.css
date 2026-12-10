@@ -9,7 +9,7 @@
    controls (focus rings, selected states, primary buttons).
    the rooms don't get to use it, that's what stops her
    dissolving into the wallpaper. Annalie's shop has its own
-   magenta inside scene/boutique.svg, because that one's a
+   magenta inside scene/px/boutique, because that one's a
    character's colour, not a UI colour. */
 :root {
   color-scheme: dark;

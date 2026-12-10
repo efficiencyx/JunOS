@@ -11,6 +11,10 @@ const EVENT_LABELS = {
   'outing:karaoke': t('timeline.karaoke', 'Karaoke'),
   'outing:date': t('timeline.date', 'Ate out'),
   'outing:cards': t('settings.cards.title', 'Blackjack'),
+  'outing:watch': t('settings.watch.title', 'Watch something'),
+  'outing:arcade': t('settings.arcade.title', 'Arcade'),
+  'outing:ski': t('settings.ski.title', 'Skiing'),
+  'outing:cook': t('settings.cook.title', 'Cook together'),
 };
 const GAUGE_LABELS = { affection: t('mood.affection', 'Affection'), trust: t('mood.trust', 'Trust'), tension: t('mood.tension', 'Tension') };
 

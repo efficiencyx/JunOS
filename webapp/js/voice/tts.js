@@ -407,7 +407,8 @@ function enqueue(text, hooks, revealOn) {
 }
 
 function kick() {
-  const cap = firstChunkSynthed ? MAX_IN_FLIGHT : 1;
+  // the sidecar runs pocket-tts one at a time, a 2nd request only holds the other TTS slot
+  const cap = firstChunkSynthed && engine !== 'pockettts' ? MAX_IN_FLIGHT : 1;
   for (const job of jobs) {
     if (inFlight >= cap) break;
     if (job.status === 'queued') startJob(job);

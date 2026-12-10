@@ -5,6 +5,9 @@
     <string name="setup_voice_title">Offline-Stimme hinzufügen</string>
     <string name="setup_pick_title">Wo denkt sie diesmal?</string>
     <string name="setup_starting">Jun OS startet…</string>
+    <string name="setup_loading_model">Lade Jun in den RAM… beim ersten Start werden auch die GPU-Kernel gebaut, gib ihr eine Minute.</string>
+    <string name="setup_priming">Lese ihr Gedächtnis…</string>
+    <string name="setup_load_failed">Sie konnte nicht geladen werden: %1$s</string>
     <string name="setup_error_title">Setup braucht dich</string>
     <string name="setup_needs_arm64">Dieser Build braucht ein 64-Bit-ARM-Handy.</string>
     <string name="setup_consent_body">Diese inoffizielle Fan-Anwendung enthält Inhalte für Erwachsene und KI-generierte Dialoge. Die Grafiken des Spiels bleiben Eigentum ihres Urhebers und werden nur aus deiner eigenen Kopie wiederhergestellt.</string>

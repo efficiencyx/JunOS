@@ -3,6 +3,7 @@ package com.efficiencyx.junos.server
 import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
+import com.efficiencyx.junos.JunApplication
 import com.efficiencyx.junos.achievements.Achievements
 import com.efficiencyx.junos.away.AwayNotify
 import com.efficiencyx.junos.data.BanEntity
@@ -18,6 +19,7 @@ import com.efficiencyx.junos.difficulty.DevAccess
 import com.efficiencyx.junos.difficulty.Difficulty
 import com.efficiencyx.junos.inference.ChatEngine
 import com.efficiencyx.junos.inference.ChatRequest
+import com.efficiencyx.junos.inference.LiteRtEngine
 import com.efficiencyx.junos.inference.Trip
 import com.efficiencyx.junos.inference.Trips
 import com.efficiencyx.junos.memory.MemoryStore
@@ -66,6 +68,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -87,6 +90,7 @@ class LocalServer(
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val lifecycle = Mutex()
+    private val benching = Mutex()
     private val session = randomToken()
     private var bootstrap: String? = randomToken()
     private var stopServer: (() -> Unit)? = null
@@ -206,6 +210,28 @@ class LocalServer(
                     put("provider", "litertlm-android")
                     put("default_model", MODEL_ID)
                 })
+            }
+
+            post("/api/bench.php") {
+                if (!call.authorized()) return@post
+                val engine = (context.applicationContext as JunApplication).inferenceEngine as? LiteRtEngine
+                    ?: return@post call.error(HttpStatusCode.Conflict, "not_local")
+                if (!benching.tryLock()) return@post call.error(HttpStatusCode.Conflict, "busy")
+                try {
+                    val result = withContext(Dispatchers.Default) {
+                        val runs = engine.bench { Log.i("LocalServer", "benchmarking $it") }
+                        val started = System.nanoTime()
+                        engine.ensureLoaded()
+                        chat.prime()
+                        buildJsonObject {
+                            runs.forEach { (k, v) -> put(k, v) }
+                            put("reload_s", (System.nanoTime() - started) / 1e9)
+                        }
+                    }
+                    call.json(result)
+                } finally {
+                    benching.unlock()
+                }
             }
 
             post("/api/chat.php") {
@@ -352,7 +378,7 @@ class LocalServer(
                 when (call.request.queryParameters["action"]) {
                     "go" -> {
                         val where = (body["where"] as? JsonPrimitive)?.contentOrNull
-                        if (where !in setOf("shop", "karaoke", "date")) return@post call.error(HttpStatusCode.BadRequest, "invalid_request")
+                        if (where !in setOf("shop", "karaoke", "date", "arcade", "ski", "cook")) return@post call.error(HttpStatusCode.BadRequest, "invalid_request")
                         val tourTrip = where == "shop" && (body["tour"] as? JsonPrimitive)?.contentOrNull == "true" && !tourDone()
                         if ((!isAdmin() && !tourTrip) || Difficulty.active(database.dao(), now())?.blocked == true) return@post call.error(HttpStatusCode.Forbidden, "forbidden")
                         Trips.current = Trip(where!!, now(), (body["conversation_id"] as? JsonPrimitive)?.longOrNull ?: 0)
@@ -368,6 +394,12 @@ class LocalServer(
                             achievements.add("dates")
                         }
                         if (trip?.where == "shop") achievements.add("shops")
+                        val outing = trip?.takeIf { it.where in OUTING_STATS }
+                        if (outing != null) {
+                            runCatching { memory.add("events", outingNote(outing.where, body), NoteSource(outing.where, outing.conversationId.takeIf { it > 0 })) }
+                                .onFailure { Log.w(TAG, "outing note failed", it) }
+                            achievements.add(OUTING_STATS.getValue(outing.where))
+                        }
                         call.ok()
                     }
                     else -> call.error(HttpStatusCode.BadRequest, "invalid_request")
@@ -539,7 +571,7 @@ class LocalServer(
         when (call.request.queryParameters["action"]) {
             "rate" -> {
                 if (!call.requireMethod(HttpMethod.Post)) return
-                val body = call.jsonBody(4096) ?: return
+                val body = call.jsonBody(65536) ?: return
                 val convId = (body["conversation_id"] as? JsonPrimitive)?.longOrNull ?: 0
                 val rating = (body["rating"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
                 if (convId <= 0 || rating !in setOf(-1, 0, 1)) return call.error(HttpStatusCode.BadRequest, "invalid_request")
@@ -551,8 +583,9 @@ class LocalServer(
                         buildJsonObject { put("role", it.role); put("content", it.content) }
                     }
                     val model = (body["model"] as? JsonPrimitive)?.contentOrNull?.trim()?.take(200)?.ifBlank { null }
+                    val thinking = (body["thinking"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.take(32000)?.ifBlank { null }
                     dao.putRating(ReplyRatingEntity(conversationId = convId, messageId = reply.id, rating = rating!!, model = model,
-                        context = JsonArray(context).toString(), reply = reply.content, at = now()))
+                        context = JsonArray(context).toString(), reply = reply.content, at = now(), thinking = thinking))
                 }
                 call.ok()
             }
@@ -571,6 +604,7 @@ class LocalServer(
                         put("model", row.model?.let { JsonPrimitive(it) } ?: JsonNull); put("at", row.at)
                         put("messages", runCatching { json.parseToJsonElement(row.context) }.getOrDefault(JsonArray(emptyList())))
                         put("reply", row.reply)
+                        put("thinking", row.thinking?.let { JsonPrimitive(it) } ?: JsonNull)
                     }.toString() + "\n"
                 }
                 call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"jun-ratings-${java.time.LocalDate.now()}.jsonl\"")
@@ -795,6 +829,49 @@ class LocalServer(
         }
     }
 
+    // trip.php's arcade/ski/cook notes, same wording
+    private fun outingNote(where: String, body: JsonObject): String {
+        fun field(obj: JsonObject?, key: String, max: Int) = (obj?.get(key) as? JsonPrimitive)?.contentOrNull?.take(max)?.trim().orEmpty()
+        return when (where) {
+            "arcade" -> {
+                val games = body["games"] as? JsonObject
+                val claw = games?.get("claw") as? JsonObject
+                fun list(who: String) = (claw?.get(who) as? JsonArray).orEmpty().take(6)
+                    .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.take(40)?.trim() }.filter { it.isNotEmpty() }
+                val gallery = games?.get("gallery") as? JsonObject
+                fun shots(who: String) = ((gallery?.get(who) as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 20)
+                val his = list("me")
+                val mine = list("her")
+                buildString {
+                    append("Went to the arcade with Anon.")
+                    if (his.isNotEmpty() || mine.isNotEmpty()) {
+                        append(if (his.isEmpty()) " He won nothing on the claw machine." else " On the claw machine he won me ${his.joinToString(", ")}.")
+                        append(if (mine.isEmpty()) " I got nothing out of it." else " I got ${mine.joinToString(", ")}.")
+                    }
+                    if (shots("me") + shots("her") > 0) append(" Shooting gallery: he won ${shots("me")}, I won ${shots("her")}.")
+                }
+            }
+            "ski" -> {
+                val best = body["best"] as? JsonObject
+                fun far(who: String) = ((best?.get(who) as? JsonPrimitive)?.doubleOrNull ?: 0.0).toInt().coerceIn(0, 20000)
+                val his = far("me")
+                val mine = far("her")
+                val runs = body["runs"] as? JsonObject
+                fun won(who: String) = ((runs?.get(who) as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 3)
+                buildString {
+                    append("Went skiing with Anon, we raced down side by side.")
+                    if (won("me") + won("her") > 0) append(" He won ${won("me")} run${if (won("me") == 1) "" else "s"}, I won ${won("her")}.")
+                    if (his > 0 && mine > 0) append(" His best run was $his m, mine $mine m.")
+                }
+            }
+            else -> {
+                val dish = field(body, "dish", 60).ifEmpty { "dinner" }
+                val grade = field(body, "grade", 1).takeIf { it in setOf("S", "A", "B", "C", "D") }
+                "Cooked $dish with Anon at home." + (grade?.let { " It came out a $it." } ?: "")
+            }
+        }
+    }
+
     private fun safePath(path: String) = path.isNotBlank() && path.length <= 512 && '\\' !in path &&
         path.split('/').none { it.isBlank() || it == "." || it == ".." }
 
@@ -811,6 +888,7 @@ class LocalServer(
         "mp3" -> ContentType.Audio.MPEG
         "webm" -> ContentType.parse("video/webm")
         "wasm" -> ContentType.Application.Wasm
+        "glb" -> ContentType.parse("model/gltf-binary")
         "woff2" -> ContentType.parse("font/woff2")
         else -> ContentType.Application.OctetStream
     }
@@ -826,5 +904,6 @@ class LocalServer(
         private const val CHAT_BODY_LIMIT = 1024 * 1024
         private const val RATING_CONTEXT_TURNS = 40
         private const val CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'"
+        private val OUTING_STATS = mapOf("arcade" to "arcade", "ski" to "ski", "cook" to "cooked")
     }
 }

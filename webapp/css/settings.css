@@ -482,3 +482,4 @@
   text-shadow: 0 0 8px var(--glow, transparent);
 }
 html.android-app .account-password { display: none; }
+#phoneBenchResult { white-space: pre-line; }

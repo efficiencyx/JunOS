@@ -1,0 +1,12 @@
+.px-room { position: absolute; --px: 2; filter: saturate(.88) contrast(.94); }
+.px-layer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; filter: blur(calc(var(--px) * var(--px-blur) * 1px)); }
+.px-layer[data-depth="far"] { --px-blur: var(--px-blur-far, .6); }
+.px-layer[data-depth="mid"] { --px-blur: var(--px-blur-mid, .35); }
+.px-layer[data-depth="near"] { --px-blur: var(--px-blur-near, .25); }
+.px-layer[data-opacity="lit"] { opacity: calc(var(--city-lit, .8) * .7); }
+.px-layer[data-opacity="day"] { opacity: calc(var(--key-level, .5) * .4); mix-blend-mode: screen; }
+.px-key { position: absolute; inset: 0; pointer-events: none; opacity: calc(1.08 - var(--key-level, .5) * .44);
+  background: radial-gradient(circle at var(--key-x) var(--key-y), color-mix(in srgb, var(--key-warm, #ffb87a) 40%, transparent), color-mix(in srgb, #c9a06a 14%, transparent) 24%, #4b453626 54%, #231f1c8c 82%, #110f0ecc var(--key-r)); }
+.px-slot { position: absolute; width: 0; height: 0; }
+.px-sprite { position: absolute; max-width: none; image-rendering: pixelated; filter: blur(calc(var(--px) * var(--px-blur-near, .25) * 1px)); }
+.px-prop { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: blur(.5px); }

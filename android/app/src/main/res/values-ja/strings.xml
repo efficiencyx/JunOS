@@ -5,6 +5,9 @@
     <string name="setup_voice_title">オフライン音声を追加</string>
     <string name="setup_pick_title">今回、彼女はどこで考える？</string>
     <string name="setup_starting">Jun OS を起動中…</string>
+    <string name="setup_loading_model">Jun をRAMに読み込み中… 初回はGPUカーネルも作るので少し待ってね。</string>
+    <string name="setup_priming">彼女の記憶を読み込み中…</string>
+    <string name="setup_load_failed">読み込めませんでした: %1$s</string>
     <string name="setup_error_title">セットアップで対応が必要です</string>
     <string name="setup_needs_arm64">このビルドには 64 ビット ARM のスマホが必要です。</string>
     <string name="setup_consent_body">この非公式ファンアプリには、成人向けの内容と AI が生成したセリフが含まれます。ゲームのアートワークは制作者の所有物であり、あなた自身が持っているコピーからのみ復元されます。</string>

@@ -7,6 +7,9 @@
     <string name="setup_voice_title">Add offline voice</string>
     <string name="setup_pick_title">Where does she think this time?</string>
     <string name="setup_starting">Starting Jun OS…</string>
+    <string name="setup_loading_model">Loading Jun into RAM… the first launch also builds the GPU kernels, give it a minute.</string>
+    <string name="setup_priming">Reading her memory…</string>
+    <string name="setup_load_failed">She couldn\'t load: %1$s</string>
     <string name="setup_error_title">Setup needs attention</string>
     <string name="setup_needs_arm64">This build requires a 64-bit ARM phone.</string>
     <string name="setup_consent_body">This unofficial fan application contains mature material and AI-generated dialogue. Game artwork remains the property of its creator and is recovered only from your own copy.</string>

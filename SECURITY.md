@@ -170,11 +170,11 @@ The installers fetch code from other people and run it. What is checked:
 | Docker (Linux, only if missing) | `get.docker.com` | Downloaded to a file, checked that it is a shell script, sha256 printed, run only after you say yes. `JUN_DOCKER_SCRIPT_SHA256=<digest>` turns that into a hard check. It is never piped into a root shell. |
 | Portable PHP (Windows) | `windows.php.net` | sha256 from `releases.json`, checked before unpacking. Same host serves both, so this catches a mangled or truncated copy, not a compromise of php.net itself. Every install and update compares the PHP already in `runtime\php` with the newest build in `releases.json` and replaces it when it's older, so a PHP security fix reaches an existing install on its next update. |
 | CA bundle (Windows) | `curl.se` | sha256 from `cacert.pem.sha256`. On a mismatch nothing is installed and PHP falls back to the OS trust store. |
-| git, Python, llama.cpp, VC++ runtime (Windows) | winget | `--source winget`, so an id can't resolve out of msstore or a private source someone added to the machine. llama.cpp is pinned to `b11804`, the same build the Docker images run. Package signatures are winget's job. |
+| git, Python, llama.cpp, VC++ runtime (Windows) | winget | `--source winget`, so an id can't resolve out of msstore or a private source someone added to the machine. llama.cpp is pinned to `b13004`, the same build the Docker images run. Package signatures are winget's job. |
 | Which release is current | `api.github.com` (anonymous, read-only), then `github.com/<repo>/releases/latest` | TLS. One or two requests to the releases endpoint per run to turn the channel into a tag, skipped for `experimental` and when `JUN_REF` is set. When the API doesn't answer, the website's `/releases/latest` redirect names the newest full release instead. Drafts are invisible to both. If neither answers, a fresh install stops rather than fall back to `main`. |
 | Ollama (Windows) | `ollama.com`, which redirects to the GitHub release | Authenticode: `Get-AuthenticodeSignature` must say `Valid` and the signer must be `Ollama Inc.` before `OllamaSetup.exe` runs. Nothing pins a version, you get the latest. |
 | Caddy (Windows) | GitHub release | Version and sha512 pinned in `install.ps1`; the zip is refused when the digest differs. |
-| llama.cpp GPU builds (Windows, NVIDIA or a listed Radeon) | GitHub release (`ggml-org/llama.cpp`), `stable.repo.amd.com` for the ROCm libraries | The CUDA / ROCm zips (`b11804`) and AMD's `rocm-sdk-libraries` + per-chip `rocm-sdk-device-gfxNNNN` 10.0.0 wheels are sha256-pinned in `install.ps1` and refused on a mismatch. Kept only when `llama-server --list-devices` sees the card. |
+| llama.cpp GPU builds (Windows, NVIDIA or a listed Radeon) | GitHub release (`ggml-org/llama.cpp`), `stable.repo.amd.com` for the ROCm libraries | The CUDA / ROCm zips (`b13004`) and AMD's `rocm-sdk-libraries` + per-chip `rocm-sdk-device-gfxNNNN` 10.0.0 wheels are sha256-pinned in `install.ps1` and refused on a mismatch. Kept only when `llama-server --list-devices` sees the card. |
 | Android build | `services.gradle.org`, GitHub release, PyPI, Maven Central / Google Maven | The Gradle distribution (`android/gradlew`, `android/gradle-bootstrap.ps1`), the sherpa-onnx AAR and the UnityPy / tpk_ar source archives are pinned by sha256 and refused on a mismatch. Maven libraries are pinned by exact version only. |
 | winget itself, if absent | PSGallery | Not automatic. It asks first, or takes `JUN_BOOTSTRAP_WINGET=1`. |
 | Python packages | PyPI, `download.pytorch.org` | Exact versions in `tts/requirements*.txt` and `tools/requirements-recovery.txt`. Not hash-locked: torch comes from a different index per GPU and the wheels differ, so one digest can't cover it. Transitive deps float. |
@@ -192,14 +192,13 @@ says at that moment, unread. That script only gets as far as the clone: it then
 hands off to the `install.sh` inside the release it checked out, which does the
 rest. Cloning first, reading `install.sh`, and running it from the checkout is
 still the recommended path, and the only one where what you read is 100% what
-you ran. Every release also carries the three install scripts and a
+you ran. Every release also carries the two install scripts and a
 `SHA256SUMS` file. On Windows, a versioned `JunSetup-<tag>.exe` is a real pin:
-tag plus commit hash, verified. `JunSetup` carries `JunOS.exe` (the start/stop/update window) from its own build
-and hands it to `install.ps1`. Otherwise `install.ps1` downloads `JunOS.exe`
-from the release the checkout is on, or the newest
+tag plus commit hash, verified. `install.ps1` downloads `JunOS.exe` (the
+start/stop/update window) from the release the checkout is on, or the newest
 release when it's on `main`, and installs it only when it matches that
 release's `SHA256SUMS`. Without a match it skips it and the shortcut runs
-`jun-manager.ps1` from the checkout instead.
+`start.ps1` from the checkout instead.
 
 The native Linux bridge downloads `JunBridge.LinuxFix-<tag>.dll` and verifies
 it against the release's `SHA256SUMS`. CI builds it from checksum-pinned stock

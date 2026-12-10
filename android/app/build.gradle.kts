@@ -250,7 +250,7 @@ dependencies {
         implementation("com.google.code.gson:gson:2.14.0")
         implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.0")
     } else {
-        implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.1")
+        implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
     }
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")

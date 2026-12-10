@@ -1,18 +1,19 @@
-import { IDLE_AFTER_REPLY_MS, TYPING_POLL_MS, consolidating, reportActivity, resetIdleNudge, runPassNow, scheduleIdleNudge, showConsolidatingBubble, syncConsolidationStatus } from './consolidation.js?v=155';
+import { IDLE_AFTER_REPLY_MS, TYPING_POLL_MS, consolidating, reportActivity, resetIdleNudge, runPassNow, scheduleIdleNudge, showConsolidatingBubble, syncConsolidationStatus } from './consolidation.js?v=163';
 import { chatInput, devNoIdleChk, missingParamsEl, modelSelect, narrowSidebarQuery, reasoningSelect, sendBtn, siteVolumeInput, stageEl, thinkChk } from './dom.js?v=77';
-import { faceBubble, hideFaceBubble, latestAssistantReply, restartFaceBubbleHide, scheduleFaceBubblePosition, setLatestAssistantReply } from './face-bubble.js?v=103';
+import { faceBubble, hideFaceBubble, latestAssistantReply, restartFaceBubbleHide, scheduleFaceBubblePosition, setLatestAssistantReply } from './face-bubble.js?v=104';
 import { logAction, logMissing, setStageStatus } from './logging.js?v=78';
 import { loadMood } from './mood.js?v=95';
-import { applyRoleGates, setSiteVolume, syncThinkToggle, updateSiteVolumeLabel, wireNameSettings } from './settings.js?v=159';
-import { loadConversation, refreshSidebar, setSidebarOpen } from './sidebar.js?v=155';
+import { applyRoleGates, setSiteVolume, syncThinkToggle, updateSiteVolumeLabel, wireNameSettings } from './settings.js?v=167';
+import { loadConversation, refreshSidebar, setSidebarOpen } from './sidebar.js?v=163';
 import { escapeHtml, mealNow } from '../core/util.js?v=1';
-import { wireTts } from './wire-tts.js?v=158';
-import { wireVoice } from './wire-voice.js?v=159';
-import { WELCOME_TIERS, fetchWelcome, playWelcome, previewWelcome } from './welcome.js?v=115';
-import * as Tour from './tour.js?v=37';
+import { wireTts } from './wire-tts.js?v=166';
+import { wireVoice } from './wire-voice.js?v=167';
+import { WELCOME_TIERS, fetchWelcome, playWelcome, previewWelcome } from './welcome.js?v=121';
+import * as Tour from './tour.js?v=45';
 import * as Difficulty from './difficulty.js?v=9';
 import * as Names from '../core/names.js?v=1';
 import * as AwayNotify from './away-notify.js?v=8';
+import * as PhoneBench from './phone-bench.js?v=1';
 import * as Prefs from '../core/prefs.js?v=11';
 import * as ui from '../core/ui.js?v=13';
 import * as ChatAPI from '../core/chat-api.js?v=9';
@@ -21,14 +22,14 @@ import * as Actions from '../live2d/actions.js?v=120';
 import * as Live2D from '../live2d/live2d.js?v=94';
 import * as ModelTouch from '../live2d/touch.js?v=123';
 import * as Outfit from '../outfit/outfit.js?v=120';
-import { playIntro } from '../wardrobe/reactions.js?v=99';
+import { playIntro } from '../wardrobe/reactions.js?v=100';
 import * as BootFX from './boot-fx.js?v=2';
-import * as Cards from './cards.js?v=48';
+import * as Cards from './cards.js?v=54';
 import * as History from './history.js?v=2';
-import { startSkybox } from '../trip/skybox.js?v=2';
+import { startSkybox } from '../trip/skybox.js?v=3';
 import * as TripLoader from '../trip/trip-loader.js?v=77';
 import { DevHud, abortFn, currentConversationId, setDevHud } from './session.js?v=1';
-import { rerenderBubbleStream, sendMessage, sendTouchEvent } from './chat.js?v=82';
+import { rerenderBubbleStream, sendMessage, sendTouchEvent } from './chat.js?v=90';
 import { setComposerText } from './composer.js?v=3';
 import * as Achievements from '../achievements/achievements.js?v=11';
 import { SUPPORTED, lang, t } from '../core/i18n.js?v=3';
@@ -146,7 +147,7 @@ export async function boot(me) {
 
   // devhud.js owns Ctrl+Shift+D, so only admins get that module
   if (currentUser?.role === 'admin') {
-    setDevHud(await import('./devhud.js?v=135'));
+    setDevHud(await import('./devhud.js?v=143'));
     Difficulty.wireDev();
   }
   startSkybox();
@@ -168,7 +169,7 @@ export async function boot(me) {
   // coming back from the shop or a date, the return cutscene
   // REPLACES the boot terminal. skipping BootFX.start also makes
   // BootFX.finish a no-op later.
-  const fromTrip = ['wardrobe', 'date', 'karaoke', 'watch'].includes(new URLSearchParams(location.search).get('from'));
+  const fromTrip = ['wardrobe', 'date', 'karaoke', 'watch', 'arcade', 'ski', 'cook'].includes(new URLSearchParams(location.search).get('from'));
   if (fromTrip) {
     history.replaceState(null, '', location.pathname);
     TripLoader.mount({ reverse: true });
@@ -391,6 +392,7 @@ export async function boot(me) {
   if (m.provider === 'litertlm-android') {
     document.documentElement.classList.add('android-app');
     AwayNotify.initNative(ui.toast);
+    PhoneBench.init();
   }
 
   try {
@@ -417,6 +419,9 @@ const ASK_LINES = {
   karaoke: 'Sing with me? Karaoke, tonight.',
   cards: 'Deal me in. One game of blackjack?',
   watch: 'Wanna watch something with me? I found a video.',
+  arcade: "Arcade? I'll win you something from the claw machine.",
+  ski: "Let's go skiing. I'll race you down.",
+  cook: 'Wanna cook dinner together? I need a sous-chef.',
   date: () => mealNow() === 'lunch' ? 'Wanna go out for lunch? My treat.' : 'Wanna go out for dinner tonight? My treat.',
 };
 
@@ -505,12 +510,12 @@ async function wireDatesPanel(canForce, canWatch) {
     });
   }
 
-  const watchBtn = document.getElementById('forceWatchBtn');
-  if (watchBtn) {
-    watchBtn.addEventListener('click', async () => {
+  for (const where of ['watch', 'arcade', 'ski', 'cook']) {
+    const btn = document.getElementById('force' + where[0].toUpperCase() + where.slice(1) + 'Btn');
+    btn?.addEventListener('click', async () => {
       ui.toggleDrawer(false);
-      await grant('watch');
-      location.href = 'watch.html';
+      await grant(where);
+      location.href = where + '.html';
     });
   }
 

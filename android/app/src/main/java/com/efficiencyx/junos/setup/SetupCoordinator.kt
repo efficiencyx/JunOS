@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import com.efficiencyx.junos.JunApplication
 import com.efficiencyx.junos.R
+import com.efficiencyx.junos.inference.LiteRtEngine
 import com.efficiencyx.junos.inference.RemoteEngine
 import com.efficiencyx.junos.inference.RemoteError
 import com.efficiencyx.junos.inference.RemoteWire
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.URI
 
 class SetupCoordinator(
@@ -277,9 +279,34 @@ class SetupCoordinator(
             }
         }
         app.useEngine(engine)
+        if (engine is LiteRtEngine && !loadLocal(engine)) return
         pairings.lastMode = choice
         val url = server.start()
         mutableState.value = mutableState.value.copy(ready = true, serverUrl = url)
+    }
+
+    // here and not on the first message: loading reads ~3 GB into RAM
+    // and builds the GPU kernels, a chat turn can't show that
+    private suspend fun loadLocal(engine: LiteRtEngine): Boolean {
+        setStarting(R.string.setup_loading_model)
+        try {
+            withContext(Dispatchers.Default) { engine.ensureLoaded() }
+        } catch (error: Throwable) {
+            Log.w(TAG, "local model failed to load", error)
+            mutableState.value = mutableState.value.copy(
+                phase = SetupPhase.PICK,
+                message = phaseMessage(SetupPhase.PICK),
+                pickError = app.getString(R.string.setup_load_failed, error.message ?: error.javaClass.simpleName),
+            )
+            return false
+        }
+        setStarting(R.string.setup_priming)
+        withContext(Dispatchers.Default) { app.chatEngine.prime() }
+        return true
+    }
+
+    private fun setStarting(message: Int) {
+        mutableState.value = mutableState.value.copy(phase = SetupPhase.STARTING, message = app.getString(message))
     }
 
     // the colab page already saved it, no dialog: the user started that session from here

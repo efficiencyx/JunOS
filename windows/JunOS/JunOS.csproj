@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>JunOS</AssemblyName>
+    <RootNamespace>Jun.Manager</RootNamespace>
+    <AssemblyTitle>Jun OS</AssemblyTitle>
+    <Description>Start, stop and update Jun OS</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <EmbeddedResource Include="*.xaml" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

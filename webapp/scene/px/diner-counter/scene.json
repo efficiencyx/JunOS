@@ -1,0 +1,39 @@
+{
+ "w": 960,
+ "h": 640,
+ "key": {
+  "x": 50,
+  "y": 30,
+  "r": 100
+ },
+ "layers": [
+  {
+   "canvas": "sky",
+   "depth": "far",
+   "window": [
+    86,
+    52,
+    786,
+    104
+   ]
+  },
+  {
+   "src": "city.png?v=9e4f5e2f",
+   "depth": "far",
+   "tint": "city"
+  },
+  {
+   "src": "lights.png?v=663cb96f",
+   "depth": "far",
+   "opacity": "lit"
+  },
+  {
+   "src": "back.png?v=64860e6c",
+   "depth": "mid"
+  },
+  {
+   "src": "counter.png?v=0b9c0b75",
+   "depth": "near"
+  }
+ ]
+}

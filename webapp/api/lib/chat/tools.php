@@ -1,7 +1,7 @@
 <?php
 
 const TRIP_TOOLS = ['enter_shop' => 'shop', 'enter_karaoke' => 'karaoke', 'go_out_to_eat' => 'date', 'play_cards' => 'cards',
-    'watch_together' => 'watch'];
+    'watch_together' => 'watch', 'visit_arcade' => 'arcade', 'ski_trip' => 'ski', 'cook_together' => 'cook'];
 
 // same two every tick so the KV cache holds, and neither can walk
 // her out of the film
@@ -17,10 +17,14 @@ function tool_result_retryable(string $result): bool {
 const TRIP_WORDS = [
     'shop' => "annalie|shop|shopping|boutique|clothes store|buy (?:you )?(?:some )?clothes",
     'karaoke' => 'karaoke|sing together|sing with me|sing a song|go singing',
-    'date' => 'dinner|lunch|restaurant|eat out|go out to eat|grab (?:a bite|food|something to eat)|on a date|date night',
+    'date' => '(?<!cook |make |cooking )(?:dinner|lunch)|restaurant|eat out|go out to eat|grab (?:a bite|food|something to eat)|on a date|date night',
     'cards' => 'blackjack|cards|card game',
     'watch' => 'watch (?:a |some |an? )?(?:movies?|films?|videos?|shows?|episodes?|anime|youtube|something)|movie night|netflix'
         . '|cinema|go to the movies|see a (?:movie|film)',
+    'arcade' => 'arcade|claw machine|crane game|game cent(?:er|re)|win (?:you |me )?a plushie',
+    'ski' => 'ski|skiing|go skiing|the slopes|snowboard(?:ing)?|ski trip',
+    'cook' => 'cook(?:ing)? (?:together|with me|something|dinner|lunch|for us)|make (?:dinner|lunch|something) together'
+        . '|bake (?:something )?together',
 ];
 
 const TRIP_APOS = "['\x{2019}]?";
@@ -320,6 +324,45 @@ function tool_catalog(?string $approvedWebSearchQuery, bool $watching = false): 
         [
             'type' => 'function',
             'function' => [
+                'name' => 'visit_arcade',
+                'description' => 'Go to the arcade with Anon: the claw machine or the cork-gun shooting gallery, taking turns. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'reason' => ['type' => 'string', 'description' => 'Why you two are going (private).'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'ski_trip',
+                'description' => 'Go skiing with Anon: racing down side by side, dodging trees and rocks, best of three. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'reason' => ['type' => 'string', 'description' => 'Why you two are going (private).'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'cook_together',
+                'description' => 'Cook a meal with Anon in the kitchen at home, the two of you on the same recipe. Call it once you two agree to cook, then say your line - you start cooking when you finish talking.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'reason' => ['type' => 'string', 'description' => 'Why you want to cook together (private).'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'function',
+            'function' => [
                 'name' => 'invite_to_bed',
                 'description' => 'Invite Anon to bed with you, when you want him or want him close tonight. Only works in the game: call it, then say your line, and the bed is ready when you finish talking.',
                 'parameters' => [
@@ -508,11 +551,12 @@ function chat_run_tool(string $name, array $args, array $ctx, array &$state): st
         $state['went'] = $where;
         return json_encode([
             'going' => $where,
-            'note' => $where === 'cards'
-                ? 'Say one short line. The table opens the moment you finish talking.'
-                : ($where === 'watch'
-                    ? 'Say one short line about sitting down together. The video starts the moment you finish talking.'
-                    : 'Say one short line about heading out together. The trip starts the moment you finish talking.'),
+            'note' => match ($where) {
+                'cards' => 'Say one short line. The table opens the moment you finish talking.',
+                'watch' => 'Say one short line about sitting down together. The video starts the moment you finish talking.',
+                'cook' => 'Say one short line about heading to the kitchen together. You start cooking the moment you finish talking.',
+                default => 'Say one short line about heading out together. The trip starts the moment you finish talking.',
+            },
         ]);
     }
 

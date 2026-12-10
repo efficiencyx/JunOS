@@ -9,8 +9,8 @@
 
 import * as Names from '../core/names.js?v=1';
 import * as Live2D from '../live2d/live2d.js?v=94';
-import * as Scene from '../trip/scene.js?v=1';
-import * as VoiceMode from '../voice/voicemode.js?v=104';
+import * as Scene from '../trip/scene.js?v=7';
+import * as VoiceMode from '../voice/voicemode.js?v=105';
 import * as Achievements from '../achievements/achievements.js?v=11';
 import { t } from '../core/i18n.js?v=3';
 
@@ -229,9 +229,10 @@ function build() {
   const room = document.createElement('div');
   room.className = 'cards-room';
   document.body.append(room, overlay);
-  Scene.inject(room, 'scene/cardroom.svg');
-  Scene.inject('.cards-deck', 'scene/props/deck.svg?v=2');
-  Scene.inject('.cards-chips', 'scene/props/chips.svg?v=2');
+  Scene.room(room, 'cardroom').then((root) => {
+    Scene.prop(root, overlay.querySelector('.cards-deck'), 'deck');
+    Scene.prop(root, overlay.querySelector('.cards-chips'), 'chips');
+  });
   herRow = overlay.querySelector('.cards-her .cards-row');
   youRow = overlay.querySelector('.cards-you .cards-row');
   herVal = overlay.querySelector('.cards-her .cards-val');

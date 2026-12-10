@@ -1,0 +1,18 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Jun OS" Width="500" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#111318" Foreground="#F3F4F6" FontFamily="Segoe UI" FontSize="14">
+    <StackPanel Margin="24,20,24,16">
+        <CheckBox x:Name="VoiceBox" Content="Voice (text to speech and the mic)" Foreground="#F3F4F6" />
+        <CheckBox x:Name="KaraokeBox" Content="Karaoke (adds a few GB, songs split on the CPU here)" Foreground="#F3F4F6" Margin="22,8,0,0" />
+        <CheckBox x:Name="BridgeBox" Content="Game bridge (her and your game save)" Foreground="#F3F4F6" Margin="0,8,0,0" />
+        <CheckBox x:Name="UpdateBox" Content="Check for new releases when she starts" Foreground="#F3F4F6" Margin="0,8,0,0" />
+        <TextBlock TextWrapping="Wrap" Foreground="#AEB5C2" FontSize="12" Margin="0,14,0,16"
+                   Text="Turning voice, karaoke or the bridge on installs what they need, the installer opens in its own window for that. Provider and model live in Full setup." />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="SetupButton" Content="Full setup" Padding="14,8" Margin="0,0,8,0" />
+            <Button x:Name="SaveButton" Content="Save" Padding="14,8" Margin="0,0,8,0" />
+            <Button x:Name="CancelButton" Content="Cancel" Padding="14,8" />
+        </StackPanel>
+    </StackPanel>
+</Window>

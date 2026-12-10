@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title data-i18n="arcade.pageTitle">At the arcade</title>
+<link rel="icon" type="image/png" href="jun_os.png">
+<link rel="stylesheet" href="css/trip-loader.css?v=1">
+<link rel="stylesheet" href="css/pages/outing.css?v=8">
+<link rel="stylesheet" href="css/head-home.css?v=1">
+</head>
+<body data-outing="arcade">
+<main class="outing">
+  <a class="head-home" href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span data-i18n="page.headHome">Head home</span></a>
+  <canvas class="view" id="view"></canvas>
+  <div id="stage"></div>
+  <div id="stageStatus" role="status" data-i18n="stage.loadingCap">Loading…</div>
+
+  <section class="game" aria-label="Arcade" data-i18n-aria-label="arcade.machine">
+    <div class="hud"><span id="hudTurn" aria-live="polite"></span><span id="hudScore"></span></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <p class="last-line" id="lastLine" aria-live="polite"></p>
+    <div class="composer-row">
+      <input id="sayInput" type="text" maxlength="500" placeholder="Say something…" data-i18n-placeholder="page.say" aria-label="Say something" data-i18n-aria-label="page.sayAria" disabled>
+      <button type="submit" id="sendBtn" disabled data-i18n="page.sayBtn">Say</button>
+    </div>
+  </form>
+</main>
+
+<script defer src="vendor/live2dcubismcore.min.js"></script>
+<script defer src="vendor/pixi.min.js"></script>
+<script defer src="vendor/pixi-unsafe-eval.min.js"></script>
+<script defer src="vendor/cubism4.min.js"></script>
+<script type="module" src="js/arcade.js?v=11"></script>
+</body>
+</html>

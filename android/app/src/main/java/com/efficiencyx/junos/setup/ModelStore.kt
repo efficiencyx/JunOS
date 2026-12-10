@@ -49,13 +49,17 @@ class ModelStore(private val context: Context) {
     private val root = File(context.filesDir, "models").also { it.mkdirs() }
     val litertModelFile: File get() = File(root, "jun.litertlm")
     // the xnnpack weight cache litertlm 0.16 wrote is one 0.18 can't
-    // open, engine creation just FAILS on it. new dir name, and the
-    // old one goes, it's ~2.6 GB of dead weights for the v7 bundle
+    // open, engine creation just FAILS on it. new dir per runtime+bundle,
+    // the old ones are dead weights (~1.3 GB for the blockwise v9)
     val litertCacheDir: File get() {
-        File(root, "litert-cache").takeIf { it.exists() }?.deleteRecursively()
-        return File(root, "litert-cache-018").also { it.mkdirs() }
+        for (old in listOf("litert-cache", "litert-cache-018")) File(root, old).takeIf { it.exists() }?.deleteRecursively()
+        return File(root, "litert-cache-020").also { it.mkdirs() }
     }
     val voiceRoot: File get() = File(root, "voice").also { it.mkdirs() }
+    private val prefs = context.getSharedPreferences("models", Context.MODE_PRIVATE)
+    var litertBackend: String
+        get() = prefs.getString("litert_backend", "gpu") ?: "gpu"
+        set(value) { prefs.edit().putString("litert_backend", value).apply() }
 
     fun modelReady(): Boolean = litertReady()
 

@@ -4,8 +4,8 @@ import * as Prefs from './core/prefs.js?v=11';
 import * as Karaoke from './karaoke/karaoke.js?v=34';
 import * as Live2D from './live2d/live2d.js?v=94';
 import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=1';
-import { startSkybox } from './trip/skybox.js?v=2';
+import * as Scene from './trip/scene.js?v=7';
+import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
 import { applyI18n, t } from './core/i18n.js?v=3';
 
@@ -55,9 +55,8 @@ async function main() {
   // sits through the whole walk just to get redirected at the end
   TripLoader.mount();
   TripLoader.setStage(t('karaoke.walking', 'Walking to the lounge'));
-  Scene.inject('.music-room', 'scene/lounge.svg?v=4');
-  Scene.inject('.music-room-front', 'scene/lounge-front.svg?v=2');
-  Scene.inject('#karaokeMic', 'scene/props/desk-mic.svg?v=2');
+  Scene.room('.music-room', 'lounge').then(root => Scene.prop(root, mic, 'desk-mic'));
+  Scene.room('.music-room-front', 'lounge-front');
 
   await Prefs.pullFromServer();
   const storedVolume = parseFloat(localStorage.getItem('audio.volume') || '1');

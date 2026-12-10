@@ -46,8 +46,12 @@ interface InferenceEngine : Closeable {
         maxTokens: Int = 768,
         temperature: Float = 0.5f,
         reasoning: String = "low",
+        // false = a one-off (cards, dates, watching), keep it out of the chat's cached context
+        keep: Boolean = true,
     ): Flow<TurnEvent>
     fun cancel()
     // messages = what the next turn will start with, his message without live context
     fun warm(messages: List<ChatMessage>, tools: List<String>, think: Boolean, temperature: Float = 0.5f) {}
+    // blocking, call it off the main thread
+    suspend fun prime(system: String, tools: List<String>, think: Boolean = false, temperature: Float = 0.5f) {}
 }

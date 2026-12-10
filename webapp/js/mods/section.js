@@ -1,5 +1,5 @@
-import { makeItemColorButton } from '../wardrobe/color-picker.js?v=61';
-import { bindTileDrag } from '../wardrobe/tiles.js?v=61';
+import { makeItemColorButton } from '../wardrobe/color-picker.js?v=62';
+import { bindTileDrag } from '../wardrobe/tiles.js?v=62';
 import { modItemKey } from '../wardrobe/worn.js?v=51';
 import { itemThumbUrl } from './layers.js?v=27';
 import { ensureLoaded, followsHerColors, gameStandIns, importZip, isEquipped, missingGameItems, modState, mods, removeMod, setColor, setEquipped, setFollowsHerColors } from './engine.js?v=50';

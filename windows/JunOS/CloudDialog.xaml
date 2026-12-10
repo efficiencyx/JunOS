@@ -1,0 +1,16 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Jun OS" Width="560" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#111318" Foreground="#F3F4F6" FontFamily="Segoe UI" FontSize="14">
+    <StackPanel Margin="24,20,24,16">
+        <TextBlock x:Name="ReasonText" TextWrapping="Wrap" />
+        <TextBlock Text="Paste the lines Step 3 of the notebook printed." Foreground="#AEB5C2" Margin="0,10,0,0" />
+        <TextBox x:Name="LinesBox" AcceptsReturn="True" TextWrapping="NoWrap" Height="120"
+                 FontFamily="Consolas" FontSize="12" Background="#0C0E12" Foreground="#C1C6D0" BorderBrush="#343945"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="6" Margin="0,8,0,16" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="SaveButton" Padding="14,8" Margin="0,0,8,0" />
+            <Button x:Name="AnywayButton" Padding="14,8" />
+        </StackPanel>
+    </StackPanel>
+</Window>

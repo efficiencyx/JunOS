@@ -5,6 +5,9 @@
     <string name="setup_voice_title">ऑफ़लाइन आवाज़ जोड़ें</string>
     <string name="setup_pick_title">इस बार वो कहाँ सोचेगी?</string>
     <string name="setup_starting">Jun OS शुरू हो रहा है…</string>
+    <string name="setup_loading_model">Jun को RAM में लोड कर रहे हैं… पहली बार GPU kernels भी बनते हैं, एक मिनट दो।</string>
+    <string name="setup_priming">उसकी यादें पढ़ रहे हैं…</string>
+    <string name="setup_load_failed">वो लोड नहीं हो पाई: %1$s</string>
     <string name="setup_error_title">सेटअप पर ध्यान देना होगा</string>
     <string name="setup_needs_arm64">इस बिल्ड के लिए 64-बिट ARM फ़ोन चाहिए।</string>
     <string name="setup_consent_body">इस अनौपचारिक फ़ैन एप्लिकेशन में वयस्क सामग्री और AI द्वारा बनाए गए संवाद हैं। गेम की आर्टवर्क उसके निर्माता की संपत्ति है और सिर्फ़ आपकी अपनी कॉपी से ही रिकवर की जाती है।</string>

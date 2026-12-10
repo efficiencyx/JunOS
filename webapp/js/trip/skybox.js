@@ -43,6 +43,10 @@ function phaseAt(d) {
 
 let current = '';
 
+export function sky() {
+  return PHASES[current || phaseAt(new Date())];
+}
+
 function apply(now) {
   const name = phaseAt(now || new Date());
   if (name === current) return name;
@@ -60,6 +64,7 @@ function apply(now) {
   root.style.setProperty('--key-level', String(p.level));
   root.style.setProperty('--city-shade', p.city);
   root.style.setProperty('--city-lit', String(p.lit));
+  document.dispatchEvent(new CustomEvent('skychange', { detail: p }));
   return name;
 }
 

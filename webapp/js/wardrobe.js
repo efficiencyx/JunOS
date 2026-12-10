@@ -3,11 +3,11 @@ import * as MobileViewport from './core/viewport.js?v=1';
 import * as Names from './core/names.js?v=1';
 import { api } from './core/api.js?v=1';
 import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=1';
-import { startSkybox } from './trip/skybox.js?v=2';
+import * as Scene from './trip/scene.js?v=7';
+import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
 import { armCurtains } from './wardrobe/curtains.js?v=21';
-import { openWardrobe } from './wardrobe/panel.js?v=61';
+import { openWardrobe } from './wardrobe/panel.js?v=62';
 import { shopLeg } from './wardrobe/tour-shop.js?v=4';
 import { applyI18n, t } from './core/i18n.js?v=3';
 
@@ -75,7 +75,7 @@ async function main() {
   }
   // mount AFTER the gate, same reason as date.js
   TripLoader.mount();
-  Scene.inject('.fitting-room', 'scene/boutique.svg?v=2');
+  Scene.room('.fitting-room', 'boutique');
   Names.load();
   Names.decorate();
 

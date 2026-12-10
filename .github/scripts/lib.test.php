@@ -181,6 +181,7 @@ $free = ['out' => true, 'date' => 'ok', 'shop' => 'ok'];
 $eq('game trip: dinner is the restaurant date', game_trip('date', $free)['going'], 'restaurant');
 $eq('game trip: watch is the cinema', game_trip('watch', $free)['going'], 'cinema');
 $eq('game trip: cards has no game side', game_trip('cards', $free)['going'], false);
+foreach (['arcade', 'ski', 'cook'] as $w) $eq("game trip: $w has no game side", game_trip($w, $free)['going'], false);
 $eq('game trip: an old mod sends no outing state', game_trip('shop', null)['going'], false);
 $eq('game trip: she can not go out at all', game_trip('shop', ['out' => false] + $free)['going'], false);
 $eq('game trip: the shop keeps its own hours', [

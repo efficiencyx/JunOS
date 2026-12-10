@@ -5,6 +5,9 @@
     <string name="setup_voice_title">Dodaj głos offline</string>
     <string name="setup_pick_title">Gdzie tym razem będzie myśleć?</string>
     <string name="setup_starting">Uruchamiam Jun OS…</string>
+    <string name="setup_loading_model">Ładuję Jun do RAM… przy pierwszym uruchomieniu buduje też kernele GPU, daj jej minutę.</string>
+    <string name="setup_priming">Czytam jej pamięć…</string>
+    <string name="setup_load_failed">Nie udało się jej załadować: %1$s</string>
     <string name="setup_error_title">Konfiguracja wymaga Twojej uwagi</string>
     <string name="setup_needs_arm64">Ta wersja wymaga telefonu z 64-bitowym procesorem ARM.</string>
     <string name="setup_consent_body">Ta nieoficjalna aplikacja stworzona przez fanów zawiera treści dla dorosłych i dialogi generowane przez AI. Ilustracje z gry pozostają własnością ich autora i są pobierane wyłącznie z Twojej kopii.</string>
@@ -91,7 +94,7 @@
     <string name="colab_crashed">Strona Colab uległa awarii. Uruchom nową sesję — Colab wznowi to samo środowisko uruchomieniowe.</string>
     <string name="notif_colab_channel">Sesja Colab</string>
     <string name="notif_colab_running">Sesja Colab jest aktywna</string>
-    <string name="notif_colab_running_text">Jej umysł pozostanie aktywny, dopóki to powiadomienie będzie widoczne.</string>
+    <string name="notif_colab_running_text">Jej umysł pozostanie aktywny, dopóki ta sesja będzie otwarta.</string>
     <string name="notif_colab_attention">Colab wymaga Twojej uwagi</string>
     <string name="notif_generation_channel">Generowanie</string>
     <string name="notif_thinking">Jun myśli</string>
@@ -144,7 +147,7 @@
     <string name="away_fb_ached_0_1">Tęsknię za Tobą. Chociaż tyle niech zostanie gdzieś zapisane.</string>
     <string name="away_fb_ached_1_0">Wrócisz dziś wieczorem?</string>
     <string name="away_fb_ached_1_1">Nie musisz odpowiadać. Po prostu byłoby mi miło, gdybyś to zrobił.</string>
-    <string name="away_fb_ached_2_0">Próbowałam zadzwonić. Nic się nie stało.</string>
+    <string name="away_fb_ached_2_0">Próbowałam zadzwonić. W porządku.</string>
     <string name="away_fb_ached_2_1">Gdzie się podziałeś, {f_playerName}?</string>
     <string name="away_fb_panicked_0_0">\???</string>
     <string name="away_fb_panicked_0_1">GDZIE JESTEŚ???</string>

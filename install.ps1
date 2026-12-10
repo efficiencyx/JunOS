@@ -170,12 +170,12 @@ function Invoke-Git {
 
 # ollama isn't here on purpose, Install-Ollama fetches it
 # straight from ollama.com. see there for why.
-$wingetIds = @{ git = 'Git.Git'; python = 'Python.Python.3.11'; llamacpp = 'ggml.llamacpp' }
+$wingetIds = @{ git = 'Git.Git'; python = 'Python.Python.3.12'; llamacpp = 'ggml.llamacpp' }
 # llama.cpp moves fast and start.ps1 runs it in router mode with
-# --fit, so it's pinned to the build docker runs (11804). older
+# --fit, so it's pinned to the build docker runs (13004). older
 # than 10448 and llama-server starts, then dies on --models-preset.
-$wingetVersions = @{ llamacpp = 'b11804' }
-$LlamacppMinBuild = 11804
+$wingetVersions = @{ llamacpp = 'b13004' }
+$LlamacppMinBuild = 13004
 $manualUrls = @{
     git      = 'https://git-scm.com/download/win'
     ollama   = 'https://ollama.com/download/windows'
@@ -298,7 +298,8 @@ function Get-MtpBudgetMb([string]$modelRef) {
 # not a size, it gets dropped. under 1GB is an APU carveout, not a
 # card (same rule as amd_vram_mb_list in install.sh).
 #
-# keep this byte for byte the same as the copies in installer-gui.ps1 and start.ps1.
+# keep this byte for byte the same as the copy in start.ps1, and
+# windows/JunSetup/Hardware.cs on the same rules.
 function Get-AmdMemoryMb([object[]]$controllers) {
     $entries = @(Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Video\*\000*' -ErrorAction SilentlyContinue)
     $capMb = 4095
@@ -403,7 +404,7 @@ function Add-EnvKeyIfMissing([string]$key) {
 $interactive = [Environment]::UserInteractive -and ($env:JUN_YES -ne '1')
 # true only when a person picked Express at the keyboard. JUN_YES
 # on its own can also mean an unattended run (CI, or
-# installer-gui.ps1 driving this script with its output
+# JunSetup.exe driving this script with its output
 # redirected). the moment something needs asking, the person and
 # the unattended run want opposite things. a person can answer.
 # a redirected run just Hangs on Read-Host with nobody to see it.
@@ -1177,9 +1178,9 @@ function Install-MachineTools([string[]]$missing, [switch]$Optional) {
 }
 
 # every interpreter this box has, PATH ones first. the py
-# launcher matters here: winget can install 3.11 and leave 3.14
+# launcher matters here: winget can install 3.12 and leave 3.14
 # sitting first on PATH, and then the only way to reach the one
-# we asked for is `py -3.11`.
+# we asked for is `py -3.12`.
 function Get-PythonCandidates {
     $paths = @()
     foreach ($c in @(
@@ -1430,9 +1431,9 @@ function Install-Caddy {
 # winget only has the vulkan build. same build number as the
 # winget pin, the sha256s from github's asset digests, bump all together
 $LlamacppGpuZips = @{
-    cuda = @{ 'llama-b11804-bin-win-cuda-12.4-x64.zip' = '09fe6c2e5b5ad2fc0073f9bd8eb03b42f205b1c5360855393514ec76dd5fdce4'
+    cuda = @{ 'llama-b13004-bin-win-cuda-12.4-x64.zip' = 'cea3f528a004452f593f3c2b81105557b76345de14c22f91e581d8a0266d06e2'
               'cudart-llama-bin-win-cuda-12.4-x64.zip'  = '8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6' }
-    rocm = @{ 'llama-b11804-bin-win-rocm-10.0-x64.zip'  = '37e16d56c8debf9dab048fa80a40b2bcbabf340b70f7d3c615ef008c0abcf740' }
+    rocm = @{ 'llama-b13004-bin-win-rocm-10.0-x64.zip'  = '0750f024a1167f718a7a8180c5b9d0bab339c33f8f27e5f42db2d493aceb26a0' }
 }
 
 # the zip's ggml-hip.dll needs hipblas.dll and the driver doesn't
@@ -1580,32 +1581,21 @@ function Set-ManagerExe([string]$source, [string]$exe) {
     Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue
 }
 
-# JunOS.exe is the start/stop/update window. JunSetup carries one
-# from its own build and hands it over in JUN_MANAGER_EXE, that
-# goes first. otherwise CI compiles it per release, so take the
-# one from the release this checkout is on.
+# JunOS.exe is the start/stop/update window. CI compiles it per
+# release, so take the one from the release this checkout is on.
 # on main (or any branch) the newest release's one is fine, it
 # only drives start.ps1, install.ps1 and uninstall.ps1 next to it.
 # checked against SHA256SUMS from the same release, which is
 # immutable once published. returns the exe, or $null when
 # there's none to get (releases before it, forks, offline) and
-# the shortcut runs jun-manager.ps1 instead.
+# the shortcut starts her from a console instead.
 function Install-Manager {
     $exe = Join-Path (Get-Location).ProviderPath 'JunOS.exe'
-    if ($env:JUN_MANAGER_EXE -and (Test-Path -LiteralPath $env:JUN_MANAGER_EXE)) {
-        try {
-            Set-ManagerExe $env:JUN_MANAGER_EXE $exe
-            Ok 'JunOS.exe (from JunSetup)'
-            return $exe
-        } catch {
-            Warn_ ("couldn't copy JunOS.exe from JunSetup: {0}" -f $_.Exception.Message)
-        }
-    }
     $slug = Get-GitHubSlug $repo
     $tag = (Invoke-Git describe --tags --exact-match HEAD) -join ''
     if ($LASTEXITCODE -ne 0) { $tag = Get-ReleaseTag 'latest' }
     if (-not $slug -or -not $tag) {
-        Note 'no release to take JunOS.exe from - using jun-manager.ps1 instead'
+        Note 'no release to take JunOS.exe from - the shortcut starts her from a console instead'
         return $null
     }
 
@@ -1620,7 +1610,7 @@ function Install-Manager {
             Invoke-WebRequest -Uri "$base/JunOS.exe" -OutFile $tmpExe -UseBasicParsing
             Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sums -UseBasicParsing
         } catch {
-            Note "release $tag has no JunOS.exe - using jun-manager.ps1 instead"
+            Note "release $tag has no JunOS.exe - the shortcut starts her from a console instead"
             return $null
         }
         $want = Get-Content -LiteralPath $sums | ForEach-Object {
@@ -1634,7 +1624,7 @@ function Install-Manager {
         Ok "JunOS.exe $tag"
         return $exe
     } catch {
-        Warn_ ("couldn't set up JunOS.exe: {0} - using jun-manager.ps1 instead" -f $_.Exception.Message)
+        Warn_ ("couldn't set up JunOS.exe: {0} - the shortcut starts her from a console instead" -f $_.Exception.Message)
         return $null
     } finally {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -1678,8 +1668,7 @@ function New-JunIcon([string]$root) {
 }
 
 # per-user Desktop and Start menu, no admin needed. without the exe
-# the shortcut runs jun-manager.ps1 through a hidden powershell, -STA
-# because WPF won't start without it.
+# the shortcut runs start.ps1 in a normal console.
 function New-JunShortcuts([string]$managerExe) {
     $root = (Get-Location).ProviderPath
     $icon = if ($managerExe) { "$managerExe,0" } else { New-JunIcon $root }
@@ -1692,7 +1681,7 @@ function New-JunShortcuts([string]$managerExe) {
             $lnk.Arguments = ''
         } else {
             $lnk.TargetPath = (Get-Process -Id $PID).MainModule.FileName
-            $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File `"$(Join-Path $root 'jun-manager.ps1')`""
+            $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $root 'start.ps1')`""
         }
         if ($icon) { $lnk.IconLocation = $icon }
         $lnk.WorkingDirectory = $root
@@ -1814,7 +1803,7 @@ function Install-AssetRecovery {
 
     # honor supplied paths. interactive Express and Custom can ask
     # for a fallback. JUN_YES without $expressInteractive is
-    # headless: installer-gui.ps1 redirects stdout with no window, so
+    # headless: JunSetup.exe redirects stdout with no window, so
     # Read-Host would hang invisibly. fail instead.
     if ($env:JUN_GAME_DIR -or (-not $interactive -and -not $script:expressInteractive)) {
         Warn_ "Couldn't extract - she'll use placeholder art for now. Set JUN_GAME_DIR to the game folder and re-run with JUN_EXTRACT=1 for her real model."

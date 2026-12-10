@@ -14,7 +14,7 @@ const RATING_CONTEXT_TURNS = 40;
 
 if ($action === 'rate') {
     require_method('POST');
-    $body = read_json_body(4096);
+    $body = read_json_body(65536);
     $convId = (int)($body['conversation_id'] ?? 0);
     $rating = $body['rating'] ?? null;
     if (!$convId || !in_array($rating, [-1, 0, 1], true)) fail(400, 'invalid_request');
@@ -38,11 +38,13 @@ if ($action === 'rate') {
         $st->fetchAll()
     ));
     $model = substr(trim((string)($body['model'] ?? '')), 0, 200);
+    $thinking = is_string($body['thinking'] ?? null) ? mb_substr(trim($body['thinking']), 0, 32000) : '';
 
     $db->prepare('DELETE FROM reply_ratings WHERE user_id=? AND message_id=?')->execute([$userId, $msgId]);
-    $db->prepare('INSERT INTO reply_ratings (user_id, conversation_id, message_id, rating, model, context, reply, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    $db->prepare('INSERT INTO reply_ratings (user_id, conversation_id, message_id, rating, model, context, reply, thinking, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
        ->execute([$userId, $convId, $msgId, $rating, $model !== '' ? $model : null,
-                  enc(json_encode($context, JSON_UNESCAPED_UNICODE)), enc(dec($reply['content'])), time()]);
+                  enc(json_encode($context, JSON_UNESCAPED_UNICODE)), enc(dec($reply['content'])),
+                  $thinking !== '' ? enc($thinking) : null, time()]);
     json_out(['ok' => true]);
 }
 
@@ -59,7 +61,7 @@ if ($action === 'get') {
 
 if ($action === 'export') {
     require_method('GET');
-    $st = $db->prepare('SELECT conversation_id, rating, model, context, reply, at FROM reply_ratings WHERE user_id=? ORDER BY id');
+    $st = $db->prepare('SELECT conversation_id, rating, model, context, reply, thinking, at FROM reply_ratings WHERE user_id=? ORDER BY id');
     $st->execute([$userId]);
     header('Content-Type: application/x-ndjson; charset=utf-8');
     header('Content-Disposition: attachment; filename="jun-ratings-' . date('Y-m-d') . '.jsonl"');
@@ -71,6 +73,7 @@ if ($action === 'export') {
             'at' => (int)$row['at'],
             'messages' => json_decode(dec($row['context']), true) ?: [],
             'reply' => dec($row['reply']),
+            'thinking' => $row['thinking'] !== null ? dec($row['thinking']) : null,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
     }
     exit;

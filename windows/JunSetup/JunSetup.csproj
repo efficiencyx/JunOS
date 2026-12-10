@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>JunSetup</AssemblyName>
+    <RootNamespace>Jun.Setup</RootNamespace>
+    <AssemblyTitle>Jun OS Setup</AssemblyTitle>
+    <Description>Graphical installer for Jun OS</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Management" />
+    <EmbeddedResource Include="Setup.xaml" LogicalName="Setup.xaml" />
+    <EmbeddedResource Include="../jun.ico" LogicalName="jun.ico" />
+    <EmbeddedResource Include="../../install.ps1" LogicalName="install.ps1" />
+    <AssemblyMetadata Include="JunPinnedRef" Value="$(JunPinnedRef)" />
+    <AssemblyMetadata Include="JunPinnedSha" Value="$(JunPinnedSha)" />
+  </ItemGroup>
+  <!-- both end up as values the installer trusts, so the patterns are the whole check -->
+  <Target Name="CheckPins" BeforeTargets="CoreCompile">
+    <Error Condition="'$(JunPinnedRef)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(JunPinnedRef)', '^[A-Za-z0-9._-]+$'))" Text="JunPinnedRef '$(JunPinnedRef)' isn't a plain tag name." />
+    <Error Condition="'$(JunPinnedSha)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(JunPinnedSha)', '^[0-9a-f]{40}$'))" Text="JunPinnedSha '$(JunPinnedSha)' isn't a full 40 character commit hash." />
+    <Error Condition="('$(JunPinnedRef)' == '') != ('$(JunPinnedSha)' == '')" Text="JunPinnedRef and JunPinnedSha go together." />
+  </Target>
+</Project>

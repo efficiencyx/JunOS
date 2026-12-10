@@ -7,11 +7,11 @@ import { api, apiJson } from './core/api.js?v=1';
 import * as ChatAPI from './core/chat-api.js?v=9';
 import * as Names from './core/names.js?v=1';
 import * as Prefs from './core/prefs.js?v=11';
-import { say } from './core/speech-card.js?v=29';
+import { say } from './core/speech-card.js?v=30';
 import { localTimeString } from './core/util.js?v=1';
 import * as Live2D from './live2d/live2d.js?v=94';
 import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=1';
+import * as Scene from './trip/scene.js?v=7';
 import * as TripLoader from './trip/trip-loader.js?v=77';
 import { startCapture } from './watch/grab.js?v=2';
 import { applyI18n, t } from './core/i18n.js?v=3';
@@ -293,7 +293,7 @@ async function main() {
   if (trip && trip.gated && trip.where !== 'watch') { location.replace('index.html'); return; }
   TripLoader.mount();
   TripLoader.setStage(t('watch.remote', 'Grabbing the remote'));
-  Scene.inject('.room', 'scene/lounge.svg?v=4');
+  Scene.room('.room', 'lounge');
   conversationId = trip ? Number(trip.conversation_id) || 0 : 0;
   frameEvery = trip && trip.frame_every || 5;
   if (!conversationId) {

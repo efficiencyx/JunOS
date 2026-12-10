@@ -18,13 +18,14 @@ $eq('act line goes before the budget token',
     "(quiet)\n\n# Live context\n\n" . GATE_ACT . "\n\n<think:low>");
 $eq('no budget token, untouched', chat_gate_act('hi'), 'hi');
 
-$names = ['search_recent_chats', 'list_recent_chats', 'search_lore', 'memory_write', 'change_outfit', 'stay_silent', 'enter_shop', 'enter_karaoke'];
+$names = ['search_recent_chats', 'list_recent_chats', 'search_lore', 'memory_write', 'change_outfit', 'stay_silent', 'enter_shop', 'enter_karaoke', 'visit_arcade', 'ski_trip', 'cook_together'];
 $eq('check: none', chat_tool_check_pick(' none', $names), '');
 $eq('check: echoed prefill', chat_tool_check_pick('Tool check: memory', $names), 'memory_write');
 $eq('check: first token is enough', chat_tool_check_pick(' change', $names), 'change_outfit');
 $eq('check: search needs a peek', chat_tool_check_pick(' search', $names), null);
 $eq('check: peek settles it', chat_tool_check_pick(' search_lore.', $names), 'search_lore');
 $eq('check: peek mid-name', chat_tool_check_pick(' search_recent_', $names), 'search_recent_chats');
+$eq('check: ski is one token', chat_tool_check_pick(' ski', $names), 'ski_trip');
 $eq('check: tool not offered', chat_tool_check_pick(' plan', $names), '');
 $eq('check: empty', chat_tool_check_pick('', $names), '');
 

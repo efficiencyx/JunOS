@@ -146,6 +146,7 @@ data class ReplyRatingEntity(
     val context: String,
     val reply: String,
     val at: Long,
+    val thinking: String? = null,
 )
 
 @Entity(tableName = "planned_messages")
@@ -380,7 +381,7 @@ abstract class JunDao {
         DifficultyEntity::class,
         BanEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class JunDatabase : RoomDatabase() {
@@ -391,7 +392,7 @@ abstract class JunDatabase : RoomDatabase() {
             context.applicationContext,
             JunDatabase::class.java,
             "jun.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -424,6 +425,12 @@ abstract class JunDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `difficulty` (`id` INTEGER NOT NULL, `level` TEXT NOT NULL, `carryAffection` INTEGER NOT NULL, `carryTrust` INTEGER NOT NULL, `carryTension` INTEGER NOT NULL, `pickedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `bans` (`id` INTEGER NOT NULL, `until` INTEGER NOT NULL, `strikes` INTEGER NOT NULL, `lastBan` INTEGER NOT NULL, `reason` TEXT NOT NULL, `blocked` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
+
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `reply_ratings` ADD COLUMN `thinking` TEXT")
             }
         }
     }

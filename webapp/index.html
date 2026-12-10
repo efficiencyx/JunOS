@@ -637,13 +637,13 @@ html[data-pre-auth] #app { visibility: hidden; }
    (the page's allowlist for what may run) forbids the usual
    media="print" onload= trick. and blocking on the full sheet
    costs a round trip the auth screen doesn't even need. -->
-<link rel="preload" as="style" href="styles.css?v=88">
+<link rel="preload" as="style" href="styles.css?v=91">
 <link rel="preload" as="style" href="css/trip-loader.css?v=1">
-<noscript><link rel="stylesheet" href="styles.css?v=88"></noscript>
+<noscript><link rel="stylesheet" href="styles.css?v=91"></noscript>
 
 <script type="module" src="js/core/pwa.js?v=2"></script>
-<script src="js/boot-gate.js?v=43"></script>
-<script type="module" src="js/app.js?v=184"></script>
+<script src="js/boot-gate.js?v=46"></script>
+<script type="module" src="js/app.js?v=193"></script>
 </head>
 <body>
 
@@ -876,6 +876,13 @@ html[data-pre-auth] #app { visibility: hidden; }
           </div>
           <div class="set-row-control"><select id="modelSelect" aria-label="Chat model" data-i18n-aria-label="settings.model.aria"></select></div>
         </div>
+        <div class="set-row" id="phoneBenchRow" hidden>
+          <div class="set-row-text">
+            <div class="set-row-title" data-i18n="settings.phoneBench.title">Speed test</div>
+            <div class="set-row-desc" id="phoneBenchResult" data-i18n="settings.phoneBench.desc">Times her on this phone's GPU and CPU and keeps the faster one. Takes a minute or two, she can't talk meanwhile.</div>
+          </div>
+          <div class="set-row-control"><button class="secondary" id="phoneBenchBtn" data-i18n="settings.phoneBench.run">Run</button></div>
+        </div>
         <div class="set-row" id="awayNotifyRow" hidden>
           <div class="set-row-text">
             <div class="set-row-title" data-i18n="settings.awayNotify.title">Her texts as notifications</div>
@@ -1081,6 +1088,36 @@ html[data-pre-auth] #app { visibility: hidden; }
           <div class="set-row-control">
             <button class="secondary" id="askWatchBtn" title="Ask her in chat" data-i18n-title="settings.ask.title" data-i18n="settings.ask">Ask her</button>
             <button class="secondary force-btn" id="forceWatchBtn" hidden title="Sit down on the couch" data-i18n-title="settings.watch.force" data-i18n="settings.force">Force her</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-row-text">
+            <div class="set-row-title" data-i18n="settings.arcade.title">Arcade</div>
+            <div class="set-row-desc" data-i18n="settings.arcade.desc">The claw machine or the cork gun stall, taking turns. Whatever you win goes home with her.</div>
+          </div>
+          <div class="set-row-control">
+            <button class="secondary" id="askArcadeBtn" title="Ask her in chat" data-i18n-title="settings.ask.title" data-i18n="settings.ask">Ask her</button>
+            <button class="secondary force-btn" id="forceArcadeBtn" hidden title="Walk to the arcade" data-i18n-title="settings.arcade.force" data-i18n="settings.force">Force her</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-row-text">
+            <div class="set-row-title" data-i18n="settings.ski.title">Skiing</div>
+            <div class="set-row-desc" data-i18n="settings.ski.desc">Down the mountain side by side, best of three. Furthest before wiping out wins.</div>
+          </div>
+          <div class="set-row-control">
+            <button class="secondary" id="askSkiBtn" title="Ask her in chat" data-i18n-title="settings.ask.title" data-i18n="settings.ask">Ask her</button>
+            <button class="secondary force-btn" id="forceSkiBtn" hidden title="Take the lift up" data-i18n-title="settings.ski.force" data-i18n="settings.force">Force her</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-row-text">
+            <div class="set-row-title" data-i18n="settings.cook.title">Cook together</div>
+            <div class="set-row-desc" data-i18n="settings.cook.desc">One recipe at home, side by side: you slice, crack, pour, stir and flip while she works the hob.</div>
+          </div>
+          <div class="set-row-control">
+            <button class="secondary" id="askCookBtn" title="Ask her in chat" data-i18n-title="settings.ask.title" data-i18n="settings.ask">Ask her</button>
+            <button class="secondary force-btn" id="forceCookBtn" hidden title="Head to the kitchen" data-i18n-title="settings.cook.force" data-i18n="settings.force">Force her</button>
           </div>
         </div>
       </section>
