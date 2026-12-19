@@ -137,3 +137,35 @@ def save(scene, layers, meta, props=None):
     with open(os.path.join(out, 'scene.json'), 'w') as f:
         json.dump(spec, f, indent=1)
         f.write('\n')
+
+
+BULBS = ['#ffd27a', '#ff6a5a', '#8ad8ff', '#fff2c4', '#9be07a']
+
+
+def garland(l, x0, x1, y, sag, seed, bulbs=True):
+    """pine rope hung between two nails, warm bulbs on it. the
+    holiday layers draw this over the wall, nothing else sees it"""
+    rnd = random.Random(seed)
+    pts = []
+    for x in range(x0, x1 + 1, 3):
+        t = (x - x0) / max(1, x1 - x0)
+        pts.append((x, round(y + sag * (1 - (2 * t - 1) ** 2))))
+    for x, yy in pts:
+        l.ell(x - 4, yy - 3, 8, 7, rnd.choice(['#1f4a2a', '#2a5e34', '#356e3c']))
+    for x, yy in pts[::2]:
+        l.point(x + rnd.randrange(-3, 4), yy + rnd.randrange(-3, 3), '#5a9a52')
+    if bulbs:
+        for i, (x, yy) in enumerate(pts[3::7]):
+            col = BULBS[i % len(BULBS)]
+            l.glow(x, yy + 5, 9, 8, col, 70, 4)
+            l.rect(x - 1, yy + 3, 3, 4, col)
+            l.point(x, yy + 3, '#fffaf0')
+    for x in (x0, x1):
+        l.rect(x - 1, y - 2, 3, 3, '#6a5040')
+
+
+def snow_sill(l, x, y, w):
+    l.rect(x, y - 3, w, 3, '#eef2fa')
+    l.rect(x, y - 3, w, 1, '#ffffff')
+    for k in range(x + 4, x + w - 4, 11):
+        l.ell(k, y - 5, 8, 4, '#eef2fa')

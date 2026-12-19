@@ -50,3 +50,20 @@ test('she hits kickers and lands her tricks', async () => {
   assert.ok(tricks >= 3, `only ${tricks} tricks landed over 6 runs`);
   assert.ok(points >= tricks * 20, `${points} points for ${tricks} tricks`);
 });
+
+test('a beginner coasts in a pizza and goes slower, S stops him', async () => {
+  const went = (skill, input) => {
+    let tick = null;
+    const world = new THREE.Group();
+    const c = course({ camera: new THREE.PerspectiveCamera(), world, run(f) { tick = f; } }, { rand: seeded(3), fx: { slope: world }, target: 900, input, skill });
+    c.start();
+    const me = world.children[2];
+    for (let f = 0; f < 60 * 9; f++) tick(1 / 60);
+    const z = me.position.z;
+    tick(1 / 60);
+    return (z - me.position.z) * 60;
+  };
+  const pro = went(1, {}), novice = went(0, {}), plow = went(0, { down: true });
+  assert.ok(novice < pro - 1, `coasting: beginner ${novice.toFixed(1)} m/s vs ${pro.toFixed(1)}`);
+  assert.ok(plow < 3, `full pizza still at ${plow.toFixed(1)} m/s after 5 s`);
+});

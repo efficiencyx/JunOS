@@ -127,6 +127,9 @@ $cueMsgs = chat_build_messages(['body' => ['messages' => []], 'dropped_oldest' =
 $eq('idle: a cue words the stage direction and still takes the live context', [
     str_contains($cueMsgs[1]['content'], CHAT_IDLE_CUES['outing']), str_contains($cueMsgs[1]['content'], 'gone quiet'), str_contains($cueMsgs[1]['content'], 'LIVE'),
 ], [true, false, true]);
+$followup = chat_build_messages(['body' => ['messages' => [['role' => 'user', 'content' => 'did you miss me?'], ['role' => 'assistant', 'content' => '[A:emote|happy]I missed you!']]],
+    'dropped_oldest' => 0, 'idle' => true, 'cue' => 'followup', 'watch' => null, 'audio' => ''], 'sys', 'LIVE', 0);
+$eq('followup: the cue quotes her own line back as hers', str_contains($followup[3]['content'], 'You said "I missed you!", not him.'), true);
 $plainIdle = chat_build_messages(['body' => ['messages' => []], 'dropped_oldest' => 0, 'idle' => true, 'cue' => '', 'watch' => null, 'audio' => ''], 'sys', 'LIVE', 0);
 $eq('idle: no cue keeps the trained silence nudge', str_contains($plainIdle[1]['content'], 'gone quiet'), true);
 $open = ' Open with what you notice about him or what is on your mind, not a greeting.';
@@ -268,6 +271,28 @@ $eq('copy: plain trace lines pass', $guard(["Physics! It explains how everything
 $eq('copy: second line drops the idea', str_starts_with(copy_guard_line(2, 'x'), 'Still the same line'), true);
 $eq('copy: first line quotes it without tags', copy_guard_line(1, $said[0]),
     "Wait, I already said \"Physics! It explains how everything moves, even me~\" earlier. Not repeating myself, I will answer with new words and a new angle.\n");
+
+$reply = function (array $chunks) use ($said): array {
+    $shown = '';
+    [$emit, $stop, $hit, $flush] = stream_reply_guard(function ($o) use (&$shown) { $shown .= $o['token'] ?? ''; }, $said);
+    foreach ($chunks as $chunk) {
+        $emit(['token' => $chunk]);
+        if ($stop() !== '') break;
+    }
+    $caught = $hit();
+    $flush();
+    return [$stop(), $caught['earlier'] ?? null, $shown];
+};
+$eq('reply: a copied opening stops before anything shows', $reply(['[A:emote|smug]Physics! It explains ', 'how everything moves, even me~ ', 'and more']),
+    ['copying', $said[0], '']);
+$eq('reply: new wording streams on', $reply(['Mm, physics is neat. ', 'Laws of motion!'])[2], 'Mm, physics is neat. Laws of motion!');
+$eq('reply: a short reply that copies is caught at the end', $reply(['You work at the vet ', 'clinic, right?'])[0], 'copying');
+$eq('reply: short replies are never copies', $reply(['night~'])[2], 'night~');
+$eq('reply: a blush value is no sentence end', $reply(['[A:blush|0.6]Physics! It explains how everything moves, even me~'])[0], 'copying');
+$eq('reply: a short first sentence keeps holding', $reply(['Mm. Physics! It explains how everything moves, even me~'])[0], 'copying');
+$eq('reply: second line drops the idea', str_contains(reply_guard_line(2, 'x'), 'Drop that idea completely'), true);
+$eq('reply: first line quotes it without tags', reply_guard_line(1, $said[0]),
+    '(OOC stage direction, not spoken by Anon: you already said "Physics! It explains how everything moves, even me~" earlier. Say something new, in new words.)');
 
 foreach (['zh-TW' => 'zh-TW', 'zh-hk' => 'zh-TW', 'zh-MO' => 'zh-TW', 'zh-Hant' => 'zh-TW', 'zh-Hant-TW' => 'zh-TW',
           'zh' => 'zh', 'zh-CN' => 'zh', 'zh-Hans-TW' => 'zh', 'pl' => 'pl', 'en-GB' => 'en'] as $code => $want) {

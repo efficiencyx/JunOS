@@ -14,14 +14,15 @@ import { api, apiJson } from './core/api.js?v=1';
 import * as ChatAPI from './core/chat-api.js?v=9';
 import { applyI18n, locale, t } from './core/i18n.js?v=3';
 import * as Names from './core/names.js?v=1';
-import * as Prefs from './core/prefs.js?v=11';
-import { say } from './core/speech-card.js?v=30';
+import * as Prefs from './core/prefs.js?v=13';
+import { say } from './core/speech-card.js?v=32';
 import { localTimeString, mealNow } from './core/util.js?v=1';
-import * as Live2D from './live2d/live2d.js?v=94';
-import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=7';
+import * as Live2D from './live2d/live2d.js?v=96';
+import * as Outfit from './outfit/outfit.js?v=122';
+import * as Scene from './trip/scene.js?v=8';
 import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
+import { holidayContent, ready as holidayReady } from './core/holiday.js?v=1';
 
 async function main() {
   applyI18n();
@@ -76,7 +77,13 @@ async function main() {
   let venue = VENUES[0];
   let tableRoom = null;
   const meal = mealNow();
-  const dishes = MENU[meal];
+  await holidayReady;
+  const dishes = [...MENU[meal]];
+  // under its own course, the card prints a header per run of courses
+  for (const d of holidayContent().menu[meal]) {
+    const last = dishes.findLastIndex(x => x[3] === d[3]);
+    dishes.splice(last < 0 ? dishes.length : last + 1, 0, d);
+  }
   document.body.dataset.meal = meal;
   const FALLBACK = {
     arrive: t('jun.date.arrive', "Okay. It's nicer than I expected. Don't make it weird."),

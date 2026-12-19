@@ -6,6 +6,7 @@ import android.util.Log
 import com.efficiencyx.junos.JunApplication
 import com.efficiencyx.junos.R
 import com.efficiencyx.junos.inference.LiteRtEngine
+import com.efficiencyx.junos.inference.TunableEngine
 import com.efficiencyx.junos.inference.RemoteEngine
 import com.efficiencyx.junos.inference.RemoteError
 import com.efficiencyx.junos.inference.RemoteWire
@@ -15,6 +16,7 @@ import com.efficiencyx.junos.pairing.Pairing
 import com.efficiencyx.junos.pairing.SessionMode
 import com.efficiencyx.junos.server.LocalServer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,11 +43,16 @@ class SetupCoordinator(
     private var signInJob: kotlinx.coroutines.Job? = null
     private var voiceSkipped = false
     private var mode = pairings.lastMode
+    private var chosenModel: String? = null
+    private var tuneAnswer: CompletableDeferred<Boolean>? = null
 
     fun refresh() {
         val device = SystemCheck.inspect(app)
         val consented = prefs.getBoolean("adult_consent", false)
         val modelReady = models.modelReady()
+        val recommended = models.recommended(device.totalRamBytes).id
+        val choice = chosenModel?.takeIf { models.spec(it) != null } ?: models.activeId ?: recommended
+        chosenModel = choice
         val assetsReady = recovery.assetsReady()
         val voiceReady = models.voiceReady()
         val phase = when {
@@ -69,7 +76,20 @@ class SetupCoordinator(
             cloud = pairings.get(SessionMode.CLOUD),
             api = pairings.get(SessionMode.API),
             offer = mutableState.value.offer,
+            models = models.catalog.map { ModelOption(it, models.isInstalled(it), it.id == recommended) },
+            chosenModel = choice,
         )
+    }
+
+    fun chooseModel(id: String) {
+        val spec = models.spec(id) ?: return
+        chosenModel = id
+        if (models.isInstalled(spec)) models.activeId = id
+        mutableState.value = mutableState.value.copy(chosenModel = id, pickError = null)
+    }
+
+    fun answerTune(run: Boolean) {
+        tuneAnswer?.complete(run)
     }
 
     fun skipVoice() {
@@ -174,8 +194,9 @@ class SetupCoordinator(
 
     fun downloadModel() {
         if (modelJob?.isActive == true) return
-        if (mutableState.value.device?.roomForModel == false) {
-            mutableState.value = mutableState.value.copy(pickError = app.getString(R.string.err_model_storage))
+        val spec = chosenModel?.let { models.spec(it) } ?: return
+        if (mutableState.value.device?.roomFor(spec) == false) {
+            mutableState.value = mutableState.value.copy(pickError = app.getString(R.string.err_model_storage, spec.size / 1_000_000_000.0 + 2))
             return
         }
         modelJob = scope.launch {
@@ -184,9 +205,11 @@ class SetupCoordinator(
                 modelProgress = TransferProgress(running = true),
             )
             try {
-                models.downloadModel { bytes, total ->
+                models.downloadModel(spec) { bytes, total ->
                     mutableState.value = mutableState.value.copy(modelProgress = TransferProgress(bytes, total, true))
                 }
+                models.activeId = spec.id
+                mutableState.value = mutableState.value.copy(modelProgress = TransferProgress())
                 refresh()
             } catch (_: CancellationException) {
                 mutableState.value = mutableState.value.copy(
@@ -255,7 +278,7 @@ class SetupCoordinator(
         val choice = mutableState.value.mode
         val pairing = mutableState.value.pairing(choice)
         val engine = when {
-            choice == SessionMode.LOCAL && models.modelReady() -> app.localEngine
+            choice == SessionMode.LOCAL -> app.localEngine ?: return
             pairing != null -> RemoteEngine(pairing, pairings)
             else -> return
         }
@@ -279,7 +302,7 @@ class SetupCoordinator(
             }
         }
         app.useEngine(engine)
-        if (engine is LiteRtEngine && !loadLocal(engine)) return
+        if (engine is TunableEngine && !loadLocal(engine)) return
         pairings.lastMode = choice
         val url = server.start()
         mutableState.value = mutableState.value.copy(ready = true, serverUrl = url)
@@ -287,22 +310,57 @@ class SetupCoordinator(
 
     // here and not on the first message: loading reads ~3 GB into RAM
     // and builds the GPU kernels, a chat turn can't show that
-    private suspend fun loadLocal(engine: LiteRtEngine): Boolean {
+    private suspend fun loadLocal(first: TunableEngine): Boolean {
         setStarting(R.string.setup_loading_model)
+        var engine = first
         try {
             withContext(Dispatchers.Default) { engine.ensureLoaded() }
         } catch (error: Throwable) {
             Log.w(TAG, "local model failed to load", error)
-            mutableState.value = mutableState.value.copy(
-                phase = SetupPhase.PICK,
-                message = phaseMessage(SetupPhase.PICK),
-                pickError = app.getString(R.string.setup_load_failed, error.message ?: error.javaClass.simpleName),
-            )
-            return false
+            val fallback = if (engine is LiteRtEngine) models.catalog.firstOrNull { it.runtime == ModelSpec.RUNTIME_GGUF && !it.placeholder } else null
+            val retry = fallback?.takeIf { models.isInstalled(it) }?.let { app.switchLocal(it.id) }
+            if (retry == null || runCatching { withContext(Dispatchers.Default) { retry.ensureLoaded() } }.isFailure) {
+                if (fallback != null) chosenModel = fallback.id
+                refresh()
+                val reason = error.message ?: error.javaClass.simpleName
+                mutableState.value = mutableState.value.copy(
+                    phase = SetupPhase.PICK,
+                    message = phaseMessage(SetupPhase.PICK),
+                    pickError = if (fallback != null && retry == null) app.getString(R.string.setup_litert_fallback, reason)
+                        else app.getString(R.string.setup_load_failed, reason),
+                )
+                return false
+            }
+            Log.i(TAG, "LiteRT failed, running ${fallback.id} on llama.cpp instead")
+            engine = retry
         }
+        if (!engine.tuned()) offerTune(engine)
         setStarting(R.string.setup_priming)
         withContext(Dispatchers.Default) { app.chatEngine.prime() }
         return true
+    }
+
+    // recommended, never forced. a skip keeps the CPU on its big cores
+    private suspend fun offerTune(engine: TunableEngine) {
+        val answer = CompletableDeferred<Boolean>().also { tuneAnswer = it }
+        mutableState.value = mutableState.value.copy(phase = SetupPhase.TUNE, message = app.getString(R.string.setup_tune_title), tuneStep = null)
+        val run = answer.await()
+        tuneAnswer = null
+        // the preset is what it loaded with when untuned, nothing to reload
+        if (!run) {
+            engine.skipTune()
+            return
+        }
+        try {
+            withContext(Dispatchers.Default) {
+                engine.tune { step -> mutableState.value = mutableState.value.copy(tuneStep = step) }
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "speed test failed, keeping the preset", error)
+            engine.skipTune()
+            withContext(Dispatchers.Default) { engine.close(); engine.ensureLoaded() }
+        }
+        mutableState.value = mutableState.value.copy(tuneStep = null)
     }
 
     private fun setStarting(message: Int) {
@@ -347,6 +405,7 @@ class SetupCoordinator(
             SetupPhase.ASSETS -> R.string.setup_assets_title
             SetupPhase.VOICE -> R.string.setup_voice_title
             SetupPhase.PICK -> R.string.setup_pick_title
+            SetupPhase.TUNE -> R.string.setup_tune_title
             SetupPhase.STARTING -> R.string.setup_starting
             SetupPhase.ERROR -> R.string.setup_error_title
         },

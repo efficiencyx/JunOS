@@ -1,0 +1,41 @@
+[
+  {
+    "id": "jun-lora-e2b-v9-litertlm",
+    "display_name": "Jun LoRA E2B v9 (LiteRT)",
+    "repository": "efficiencyx/Jun-LoRA-E2B-LiteRT",
+    "quant": "int4-b32",
+    "filename": "model.litertlm",
+    "download_url": "https://huggingface.co/efficiencyx/Jun-LoRA-E2B-LiteRT/resolve/4f44fe15a27890b403be33bb44383ece996490e2/model.litertlm?download=true",
+    "size": 2859358352,
+    "sha256": "b9c370bb92786b2e267428370808a2b5bf4dd94e6c3f0407f7798fc9b2a525da",
+    "runtime": "litertlm",
+    "context": 8192,
+    "min_ram_gb": 7
+  },
+  {
+    "id": "jun-e2b-v9-gguf-q4_k_m",
+    "display_name": "Jun LoRA E2B v9 (llama.cpp)",
+    "repository": "efficiencyx/Jun-LoRA-E2B-GGUF",
+    "quant": "Q4_K_M",
+    "filename": "Jun-LoRA-E2B.Q4_K_M.gguf",
+    "download_url": "https://huggingface.co/efficiencyx/Jun-LoRA-E2B-GGUF/resolve/60da375d77f79341efd59728a570c408d43ff435/Jun-LoRA-E2B.Q4_K_M.gguf?download=true",
+    "size": 3416120832,
+    "sha256": "80af8e507f4d83f47143ace0f5072ad7644bbe78c178614b37cb0fb8e7d92dc0",
+    "runtime": "gguf",
+    "context": 8192,
+    "min_ram_gb": 7
+  },
+  {
+    "id": "qwen35-0.8b-q4_k_m",
+    "display_name": "Jun LoRA 0.8B v9 (llama.cpp)",
+    "repository": "efficiencyx/Jun-LoRA-0.8B-GGUF",
+    "quant": "Q4_K_M",
+    "filename": "Jun-LoRA-0.8B.Q4_K_M.gguf",
+    "download_url": "https://huggingface.co/efficiencyx/Jun-LoRA-0.8B-GGUF/resolve/261ecc21faad86b3b672217fb06617b77719a014/Jun-LoRA-0.8B.Q4_K_M.gguf?download=true",
+    "size": 547314624,
+    "sha256": "62df3a2b93ab97f2ad010f58b3204dadcd657a91bd6ffe28278f4b460958e6be",
+    "runtime": "gguf",
+    "context": 8192,
+    "min_ram_gb": 0
+  }
+]

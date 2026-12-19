@@ -61,6 +61,11 @@ if ($method === 'GET' && $action === 'pending') {
     json_out(['idle_since' => welcome_last_activity($userId), 'tiers' => $tiers, 'planned' => planned_waiting($userId)]);
 }
 
+if ($method === 'GET' && $action === 'phone') {
+    rate_limit('consolidate_phone', 30, 60);
+    json_out(['milestones' => phone_log_read($userId)]);
+}
+
 if ($method === 'POST' && $action === 'activity') {
     rate_limit('consolidate_activity', 120, 60);
     consolidation_touch($userId, ($_GET['enabled'] ?? '1') !== '0');

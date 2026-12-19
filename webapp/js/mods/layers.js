@@ -1,4 +1,4 @@
-import { itemDrawables } from './parse.js?v=25';
+import { itemDrawables } from './parse.js?v=27';
 
 export const MOD_SLOT = /^Moddable/;
 

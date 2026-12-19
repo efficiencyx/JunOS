@@ -319,6 +319,7 @@ function welcome_payload(int $userId, ?array $preview = null, ?int $hour = null)
     if ($preview !== null) return $payload + ['preview' => true];
 
     planned_mark_delivered($userId, array_column($planned, 'id'));
+    phone_log_add($userId, $milestones);
 
     // applied HERE, on the fetch, not when he reads anything. closing
     // the phone without looking does not get him out of it.
@@ -340,6 +341,52 @@ function welcome_payload(int $userId, ?array $preview = null, ?int $hour = null)
         'generated' => count(array_intersect_key($queued, array_flip(array_column($milestones, 'tier')))),
     ]);
     return $payload;
+}
+
+const PHONE_LOG_KEEP = 200;
+
+function phone_log_add(int $userId, array $milestones): void {
+    try {
+        $db = db();
+        $ins = $db->prepare('INSERT INTO phone_log (user_id, at, kind, tier, body) VALUES (?, ?, ?, ?, ?)');
+        foreach ($milestones as $m) {
+            foreach ($m['items'] as $item) {
+                $body = $item['kind'] === 'text' ? enc((string)$item['text']) : null;
+                $ins->execute([$userId, (int)$item['at'], $item['kind'], (string)$m['tier'], $body]);
+            }
+        }
+        $db->prepare(
+            'DELETE FROM phone_log WHERE user_id = ? AND id NOT IN
+               (SELECT id FROM phone_log WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?)'
+        )->execute([$userId, $userId, PHONE_LOG_KEEP]);
+    } catch (Throwable $e) {
+        log_event(['msg' => 'phone_log_error', 'user_id' => $userId, 'err' => $e->getMessage()]);
+    }
+}
+
+// welcome_payload()'s milestone shape, so welcome.js draws both
+function phone_log_read(int $userId): array {
+    $st = db()->prepare(
+        'SELECT at, kind, tier, body FROM phone_log WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?'
+    );
+    $st->bindValue(1, $userId, PDO::PARAM_INT);
+    $st->bindValue(2, PHONE_LOG_KEEP, PDO::PARAM_INT);
+    $st->execute();
+    $milestones = [];
+    $last = null;
+    foreach (array_reverse($st->fetchAll()) as $row) {
+        $item = ['kind' => $row['kind'], 'at' => (int)$row['at']];
+        if ($row['kind'] === 'text') {
+            $item['text'] = (string)dec((string)$row['body']);
+            if ($item['text'] === '') continue;
+        }
+        if ($last === null || $milestones[$last]['tier'] !== $row['tier'] || $item['at'] - end($milestones[$last]['items'])['at'] > 6 * 3600) {
+            $milestones[] = ['tier' => $row['tier'], 'at' => $item['at'], 'items' => []];
+            $last = count($milestones) - 1;
+        }
+        $milestones[$last]['items'][] = $item;
+    }
+    return $milestones;
 }
 
 function welcome_parse_lines(string $content): array {

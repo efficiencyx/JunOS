@@ -1,7 +1,7 @@
 import * as ui from '../core/ui.js?v=13';
-import { $, active } from './karaoke.js?v=34';
-import { instrSource, practice, soloPhase } from './playback.js?v=27';
-import { mode, setStatus, track } from './setup.js?v=27';
+import { $, active } from './karaoke.js?v=36';
+import { instrSource, practice, soloPhase } from './playback.js?v=29';
+import { mode, setStatus, track } from './setup.js?v=29';
 import { normWord } from './lyrics.js?v=4';
 import { api, apiJson } from '../core/api.js?v=1';
 import { escapeHtml } from '../core/util.js?v=1';

@@ -30,7 +30,7 @@
     <string name="setup_mode_api_paired">%1$s, %2$s. Czaty są wysyłane poza ten telefon.</string>
     <string name="setup_mode_api_detail">Własny serwer zgodny z API OpenAI, usługa OpenAI lub Twój plan ChatGPT. Czaty są wysyłane poza ten telefon.</string>
     <string name="setup_pause_download">Wstrzymaj</string>
-    <string name="setup_download_model">Pobierz model Jun</string>
+    <string name="setup_download_model">Pobierz ten model</string>
     <string name="setup_download_paused">Pobieranie wstrzymane. Postęp został zapisany.</string>
     <string name="setup_back_to_colab">Wróć do Colaba</string>
     <string name="setup_start_colab">Uruchom sesję Colab</string>
@@ -46,7 +46,16 @@
     <string name="setup_api_other">Użyj innego klucza lub dostawcy</string>
     <string name="setup_failed">Konfiguracja nie powiodła się</string>
     <string name="setup_retry">Ponów próbę</string>
-    <string name="setup_ram_warning">Uwaga: przy mniej niż 8 GB pamięci RAM odpowiedzi mogą być powolne, a model może przestać działać.</string>
+    <string name="setup_ram_warning">Ten model chce więcej RAM, niż ma telefon. Może działać wolno albo się zatrzymać, mniejszy się mieści.</string>
+    <string name="setup_model_installed">na telefonie</string>
+    <string name="setup_model_download">nie pobrano</string>
+    <string name="setup_model_recommended">najlepszy dla tego telefonu</string>
+    <string name="setup_tune_title">Test szybkości</string>
+    <string name="setup_tune_detail">Zalecany raz na model. Mierzy ją na CPU i GPU telefonu i zostawia szybsze ustawienie. Trwa kilka minut, po pominięciu zostaje na CPU.</string>
+    <string name="setup_tune_run">Uruchom test szybkości</string>
+    <string name="setup_tune_skip">Pomiń</string>
+    <string name="setup_tune_running">Mierzę %1$s…</string>
+    <string name="setup_litert_fallback">LiteRT nie działa na tym telefonie (%1$s). Pobierz wersję llama.cpp modelu E2B i zacznij od nowa.</string>
     <string name="setup_free_storage">Wolne miejsce</string>
     <string name="setup_api_compat_detail">Własny lub wynajęty serwer. Wpisz adres, klucz i nazwę modelu.</string>
     <string name="setup_api_openai">API OpenAI</string>
@@ -106,7 +115,7 @@
     <string name="err_not_pairing_code">To nie jest kod parowania Jun OS.</string>
     <string name="err_api_missing">Wklej klucz i nazwę modelu.</string>
     <string name="err_model_name">Najpierw wybierz nazwę modelu.</string>
-    <string name="err_model_storage">Model wymaga co najmniej 5 GB wolnego miejsca.</string>
+    <string name="err_model_storage">Ten model potrzebuje około %1$.1f GB wolnego miejsca.</string>
     <string name="err_model_download">Nie udało się pobrać modelu</string>
     <string name="err_voice_download">Nie udało się pobrać głosu</string>
     <string name="err_recovery">Nie udało się odzyskać zasobów</string>

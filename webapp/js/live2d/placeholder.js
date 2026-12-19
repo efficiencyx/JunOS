@@ -1,4 +1,4 @@
-import { cameraPreset, currentCameraMode, faceFrame, setStandIn, standInModeChanged, usableStage } from './camera.js?v=79';
+import { cameraPreset, currentCameraMode, faceFrame, keepOnScreen, setStandIn, standInModeChanged, usableStage } from './camera.js?v=81';
 import { S } from './state.js?v=75';
 
 // no rig on disk (webapp/assets/ is gitignored game art, a fresh
@@ -40,7 +40,7 @@ function place(img) {
   const s = Math.min(u.width * MARGIN / VIEW_W, u.height * MARGIN / VIEW_H) * zoom;
   const w = VIEW_W * s, h = VIEW_H * s;
   const baseX = u.x + (u.width - w) / 2, baseY = u.y + (u.height - h) / 2;
-  const keepX = Math.min(120, w, u.width), keepY = Math.min(120, h, u.height);
+  const keepX = keepOnScreen(w, u.width), keepY = keepOnScreen(h, u.height);
   const x = Math.max(u.x - w + keepX, Math.min(u.x + u.width - keepX, baseX + S.userOffsetX));
   const y = Math.max(u.y - h + keepY, Math.min(u.y + u.height - keepY, baseY + S.userOffsetY));
   S.userOffsetX = x - baseX;

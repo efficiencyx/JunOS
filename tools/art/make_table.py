@@ -359,6 +359,69 @@ def dish_cheesecake(f):
     f.ell(10, -34, 11, 11, '#c4304a')
 
 
+def mug(f, drink, top, body='#c43a3f', shade='#9a2a30'):
+    f.shadow(70, 16)
+    f.poly([(-24, -50), (24, -50), (22, 12), (-22, 12)], body)
+    f.poly([(10, -50), (24, -50), (22, 12), (12, 12)], shade)
+    f.ell(-24, -56, 48, 12, '#d9cbb0')
+    f.ell(-21, -54, 42, 8, drink)
+    f.ell(-12, -55, 16, 4, top)
+    f.rect(24, -38, 12, 4, body)
+    f.rect(32, -38, 4, 26, body)
+    f.rect(24, -16, 12, 4, body)
+
+
+def dish_cocoa(f):
+    mug(f, '#6a3a22', '#f6efe0')
+    for x, y in ((-6, -62), (4, -66)):
+        f.ell(x, y, 8, 6, '#fbf8f1')
+    f.rect(-30, -8, 6, 3, '#f1e7d4')
+
+
+def dish_toastie(f):
+    f.shadow()
+    for dx, dy in ((-28, 2), (22, -2)):
+        f.poly([(dx - 32, dy + 12), (dx - 28, dy - 22), (dx + 30, dy - 26), (dx + 32, dy + 8)], '#c98a3c')
+        f.poly([(dx - 28, dy + 8), (dx - 24, dy - 18), (dx + 26, dy - 22), (dx + 28, dy + 4)], '#e8b860')
+        f.rect(dx - 24, dy - 4, 50, 4, '#e8dcc8')
+        f.rect(dx - 22, dy, 46, 3, '#a8243a')
+        for k in range(3):
+            f.rect(dx - 18 + k * 16, dy - 16, 8, 2, '#a86a2c')
+    f.ell(48, 6, 14, 10, '#a8243a')
+
+
+def dish_duck(f):
+    f.shadow()
+    f.ell(-54, -24, 86, 38, '#4a1e10')
+    f.ell(-50, -26, 78, 32, '#8a3a1c')
+    f.ell(-40, -24, 40, 10, '#b45a2c')
+    for k in range(4):
+        f.poly([(-40 + k * 16, -22), (-36 + k * 16, -22), (-42 + k * 16, 2), (-46 + k * 16, 2)], '#f0c070')
+    for x, y in ((28, -18), (36, -4), (22, 2)):
+        f.ell(x, y, 18, 12, '#f08a1e')
+        f.ell(x + 4, y + 3, 10, 6, '#f6c050')
+    f.rect(-24, -30, 10, 4, '#3f7d4a')
+
+
+def dish_mulled(f):
+    mug(f, '#6a1428', '#a8243a', '#3f6a44', '#2e5034')
+    f.ell(-10, -58, 12, 6, '#f08a1e')
+    f.rect(2, -70, 3, 22, '#7a4a28')
+    f.rect(8, -66, 3, 18, '#7a4a28')
+
+
+def dish_pudding(f):
+    f.shadow()
+    f.ell(-40, -24, 80, 40, '#6a3a1c')
+    f.ell(-36, -30, 72, 30, '#8a5028')
+    f.l.over(lambda d: d.chord([*f.P(-36, -40), *f.P(36, -16)], 180, 360, fill=(246, 239, 224, 255)))
+    for x in (-24, -8, 8, 20):
+        f.rect(x, -24, 4, 10, '#f6efe0')
+    f.ell(-6, -44, 10, 8, '#c81e2a')
+    f.ell(4, -46, 10, 8, '#c81e2a')
+    f.ell(-2, -48, 14, 6, '#2e6a2a')
+
+
 DISHES = {k[5:]: v for k, v in globals().items() if k.startswith('dish_')}
 
 

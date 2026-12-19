@@ -65,6 +65,16 @@ export const pushToServer = debounce(pushNow, 500);
 window.addEventListener('pagehide', () => { pushNow(); });
 window.addEventListener('online', () => { pushNow(); });
 
-export function clearLocal() {
-  for (const k of TRACKED) localStorage.removeItem(k);
+// these outlive an uninstall (browser storage is per address) and
+// a fresh account pushes them straight up to the new server
+const ACCOUNT_PREFIXES = ['draft.', 'omega.mods.', 'omega.outfit.'];
+
+export function clearLocal({ keep = [] } = {}) {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (keep.includes(k)) continue;
+      if (TRACKED.includes(k) || ACCOUNT_PREFIXES.some(p => k.startsWith(p))) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+  try { indexedDB.deleteDatabase('omega-mods'); } catch (e) {}
 }

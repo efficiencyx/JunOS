@@ -1,4 +1,5 @@
 import * as Sky from './skybox.js?v=3';
+import { activeHoliday, holidayInfo, ready as holidayReady } from '../core/holiday.js?v=1';
 // pixel rooms get blurred by a multiple of one art pixel (--px).
 // her model is 2k-4k sharp, a crisp pixel grid behind her looks
 // like a bug. blurred it reads as depth of field
@@ -34,6 +35,30 @@ function paintSky(cv, win, p) {
     }
   }
   ctx.putImageData(img, wx, wy);
+}
+
+// pixel snow in the window, one art pixel per flake. it goes in
+// right behind the wall layer so the frame covers its edges
+function snow(cv, [wx, wy, ww, wh]) {
+  const ctx = cv.getContext('2d');
+  const flakes = Array.from({ length: Math.round(ww * wh / 260) }, () => ({
+    x: Math.random() * ww, y: Math.random() * wh, v: 6 + Math.random() * 10, size: Math.random() < 0.25 ? 2 : 1,
+  }));
+  let t = 0;
+  const draw = (dt) => {
+    t += dt;
+    ctx.clearRect(wx, wy, ww, wh);
+    ctx.fillStyle = '#f4f6ffd0';
+    for (const f of flakes) {
+      f.y += f.v * dt;
+      if (f.y > wh) { f.y -= wh; f.x = Math.random() * ww; }
+      const x = (f.x + Math.sin(t * 0.8 + f.v) * 3 + ww) % ww;
+      ctx.fillRect(wx + Math.floor(x), wy + Math.floor(f.y), f.size, f.size);
+    }
+  };
+  draw(0);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(() => { if (!document.hidden) draw(1 / 12); }, 1000 / 12);
 }
 
 function tinted(cv, img, hex) {
@@ -109,7 +134,21 @@ export async function room(host, name) {
     root.dataset.scene = name;
     const skies = [];
     const tints = [];
+    await holidayReady;
+    const holiday = activeHoliday()?.id;
+    let snowAt = holidayInfo()?.window === 'snow' ? spec.layers.find(l => l.canvas === 'sky')?.window : null;
     for (const layer of spec.layers) {
+      if (layer.holiday && layer.holiday !== holiday) continue;
+      if (snowAt && (layer.depth || 'mid') !== 'far') {
+        const flakes = document.createElement('canvas');
+        flakes.width = spec.w;
+        flakes.height = spec.h;
+        flakes.className = 'px-layer';
+        flakes.dataset.depth = 'far';
+        snow(flakes, snowAt);
+        root.appendChild(flakes);
+        snowAt = null;
+      }
       let node;
       if (layer.canvas === 'sky') {
         node = document.createElement('canvas');

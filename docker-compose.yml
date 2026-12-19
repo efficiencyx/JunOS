@@ -93,6 +93,7 @@ services:
       OMEGA_GPU_VRAM_MB: "${OMEGA_GPU_VRAM_MB:-}"
       LLAMACPP_TOOLS: "${LLAMACPP_TOOLS:-}"
       LLAMACPP_TOOL_CHECK: "${LLAMACPP_TOOL_CHECK:-}"
+      REPLY_COPY_CHECK: "${REPLY_COPY_CHECK:-}"
       FLEE_BANS: "${FLEE_BANS:-on}"
       FREE_ROAM: "${FREE_ROAM:-off}"
       UI_LANG: "${UI_LANG:-}"

@@ -27,10 +27,32 @@ data class ModelSpec(
     @SerialName("download_url") val downloadUrl: String,
     val size: Long,
     val sha256: String,
+    val runtime: String = RUNTIME_LITERT,
+    val context: Int = 8192,
+    @SerialName("min_ram_gb") val minRamGb: Int = 0,
+    val placeholder: Boolean = false,
 ) {
     fun pinned(): Boolean =
         downloadUrl.startsWith("https://") && sha256.matches(Regex("[a-fA-F0-9]{64}")) && size > 0
+
+    fun fitsIn(totalRamBytes: Long): Boolean = totalRamBytes >= minRamGb * GIB
+
+    companion object {
+        const val RUNTIME_LITERT = "litertlm"
+        const val RUNTIME_GGUF = "gguf"
+        private const val GIB = 1024L * 1024 * 1024
+    }
 }
+
+// what the speed test settled on for one model file. device "" = CPU,
+// "gpu" for LiteRT, a ggml device name (Vulkan0, GPUOpenCL) for llama.cpp
+@Serializable
+data class Tune(
+    val sha256: String,
+    val device: String,
+    val threads: Int,
+    val measured: Boolean,
+)
 
 @Serializable
 data class VoicePackSpec(
@@ -52,39 +74,65 @@ class ModelStore(private val context: Context) {
     // open, engine creation just FAILS on it. new dir per runtime+bundle,
     // the old ones are dead weights (~1.3 GB for the blockwise v9)
     val litertCacheDir: File get() {
-        for (old in listOf("litert-cache", "litert-cache-018")) File(root, old).takeIf { it.exists() }?.deleteRecursively()
-        return File(root, "litert-cache-020").also { it.mkdirs() }
+        for (old in listOf("litert-cache", "litert-cache-018", "litert-cache-020")) File(root, old).takeIf { it.exists() }?.deleteRecursively()
+        return File(root, "litert-cache-018-b32").also { it.mkdirs() }
     }
     val voiceRoot: File get() = File(root, "voice").also { it.mkdirs() }
     private val prefs = context.getSharedPreferences("models", Context.MODE_PRIVATE)
-    var litertBackend: String
-        get() = prefs.getString("litert_backend", "gpu") ?: "gpu"
-        set(value) { prefs.edit().putString("litert_backend", value).apply() }
 
-    fun modelReady(): Boolean = litertReady()
+    fun modelReady(): Boolean = installed().isNotEmpty()
 
     // matching the pinned size is what makes a phone that still holds
     // the v7 bundle download v8. "big enough" said yes to both
-    fun litertReady(): Boolean {
-        if (!litertModelFile.isFile) return false
-        val size = litertSpec()?.size ?: return litertModelFile.length() > 64L * 1024 * 1024
-        return litertModelFile.length() == size
-    }
+    fun litertReady(): Boolean = litertSpec()?.let { isInstalled(it) } ?: false
     fun voiceReady(): Boolean = File(voiceRoot, ".ready").isFile
 
-    fun litertSpec(): ModelSpec? = runCatching {
-        context.assets.open("manifests/litert_model.json").bufferedReader().use {
-            json.decodeFromString<ModelSpec>(it.readText())
-        }
-    }.getOrNull()?.takeIf { it.pinned() }
+    val catalog: List<ModelSpec> by lazy {
+        context.assets.open("manifests/models.json").bufferedReader().use {
+            json.decodeFromString<List<ModelSpec>>(it.readText())
+        }.filter { it.pinned() }
+    }
+
+    fun litertSpec(): ModelSpec? = catalog.firstOrNull { it.runtime == ModelSpec.RUNTIME_LITERT }
+    fun spec(id: String): ModelSpec? = catalog.firstOrNull { it.id == id }
+
+    // the LiteRT bundle keeps the name it had before there was a catalog
+    fun fileFor(spec: ModelSpec): File =
+        if (spec.runtime == ModelSpec.RUNTIME_LITERT) litertModelFile else File(root, "${spec.id}.gguf")
+
+    fun isInstalled(spec: ModelSpec): Boolean = fileFor(spec).let { it.isFile && it.length() == spec.size }
+    fun installed(): List<ModelSpec> = catalog.filter { isInstalled(it) }
+
+    fun recommended(totalRamBytes: Long): ModelSpec =
+        catalog.firstOrNull { !it.placeholder && it.fitsIn(totalRamBytes) }
+            ?: catalog.filter { it.fitsIn(totalRamBytes) }.minByOrNull { it.size }
+            ?: catalog.minBy { it.size }
+
+    // the one she runs on. falls back to whatever is installed, catalog order
+    var activeId: String?
+        get() = prefs.getString("active_model", null)?.takeIf { id -> spec(id)?.let { isInstalled(it) } == true }
+            ?: installed().firstOrNull()?.id
+        set(value) { prefs.edit().putString("active_model", value).apply() }
+
+    fun active(): ModelSpec? = activeId?.let { spec(it) }
+
+    // keyed by the file's sha, a new upload under the same id gets measured again
+    fun tune(spec: ModelSpec): Tune? = prefs.getString("tune_${spec.id}", null)
+        ?.let { runCatching { json.decodeFromString<Tune>(it) }.getOrNull() }
+        ?.takeIf { it.sha256.equals(spec.sha256, ignoreCase = true) }
+
+    fun legacyLitertBackend(): String? = prefs.getString("litert_backend", null)
+
+    fun saveTune(spec: ModelSpec, tune: Tune) {
+        prefs.edit().putString("tune_${spec.id}", json.encodeToString(Tune.serializer(), tune)).apply()
+    }
 
     fun voiceManifest(): VoiceManifest = context.assets.open("manifests/voice.json").bufferedReader().use {
         json.decodeFromString(it.readText())
     }
 
-    suspend fun downloadModel(progress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
-        val spec = litertSpec() ?: error("The Jun LiteRT bundle has not been pinned with a URL and checksum yet.")
-        download(spec.downloadUrl, litertModelFile, spec.size, spec.sha256, progress)
+    suspend fun downloadModel(spec: ModelSpec, progress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
+        download(spec.downloadUrl, fileFor(spec), spec.size, spec.sha256, progress)
     }
 
     suspend fun downloadVoice(progress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {

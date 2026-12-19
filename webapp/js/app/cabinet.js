@@ -1,13 +1,14 @@
 // every play lands on the server as it's made (consolidate.php?action=play)
 
 import * as Feed from './consolidation-feed.js?v=4';
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as VoiceMode from '../voice/voicemode.js?v=105';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as VoiceMode from '../voice/voicemode.js?v=107';
 import * as Achievements from '../achievements/achievements.js?v=11';
-import { showFaceBubble } from './face-bubble.js?v=104';
+import { showFaceBubble } from './face-bubble.js?v=106';
 import { escapeHtml } from '../core/util.js?v=1';
 import { apiGet, apiJson } from '../core/api.js?v=1';
 import { t } from '../core/i18n.js?v=3';
+import * as Names from '../core/names.js?v=1';
 
 const DRAWERS = [
   ['likes', 'preferences'],
@@ -117,7 +118,7 @@ function render() {
     el.type = 'button';
     el.className = 'cabinet-card' + (card.choice ? ' cabinet-card--choice' : '');
     const text = document.createElement('span');
-    text.textContent = card.text;
+    text.textContent = Names.apply(card.text);
     if (!card.choice) text.lang = 'en';
     el.append(text);
     if (card.kind === 'changed' && card.was) {
@@ -126,7 +127,7 @@ function render() {
       was.textContent = t('cabinet.before', 'before:') + ' ';
       const old = document.createElement('span');
       old.lang = 'en';
-      old.textContent = card.was;
+      old.textContent = Names.apply(card.was);
       was.append(old);
       el.append(was);
     }

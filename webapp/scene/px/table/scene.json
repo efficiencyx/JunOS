@@ -249,6 +249,76 @@
    "h": 152,
    "ox": 101,
    "oy": 110
+  },
+  "cocoa-her": {
+   "src": "food/cocoa-her.png?v=7e861d72",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "toastie-her": {
+   "src": "food/toastie-her.png?v=6fc58f77",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "duck-her": {
+   "src": "food/duck-her.png?v=19cbf600",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "mulled-her": {
+   "src": "food/mulled-her.png?v=cddd11d0",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "pudding-her": {
+   "src": "food/pudding-her.png?v=f084310a",
+   "w": 118,
+   "h": 89,
+   "ox": 59,
+   "oy": 64
+  },
+  "cocoa-me": {
+   "src": "food/cocoa-me.png?v=c43d18cb",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "toastie-me": {
+   "src": "food/toastie-me.png?v=540f7cf4",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "duck-me": {
+   "src": "food/duck-me.png?v=3890a77b",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "mulled-me": {
+   "src": "food/mulled-me.png?v=8971bae5",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
+  },
+  "pudding-me": {
+   "src": "food/pudding-me.png?v=e5624243",
+   "w": 202,
+   "h": 152,
+   "ox": 101,
+   "oy": 110
   }
  }
 }

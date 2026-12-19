@@ -29,8 +29,12 @@ function chat_gate(string $provider, array $payload, string $fallback, string $c
 }
 
 // in front of the budget token, that one stays dead last
+function chat_before_budget(string $content, string $line): string {
+    return preg_replace('/(\n\n<think:\w+>)$/', "\n\n" . $line . '$1', $content, 1) ?? $content;
+}
+
 function chat_gate_act(string $content): string {
-    return preg_replace('/(\n\n<think:\w+>)$/', "\n\n" . GATE_ACT . '$1', $content, 1) ?? $content;
+    return chat_before_budget($content, GATE_ACT);
 }
 
 // v9 calls a tool right after the "Tool check:" line of her thinking. thinking

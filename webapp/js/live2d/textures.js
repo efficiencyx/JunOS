@@ -1,5 +1,5 @@
 import { markDirty, model, publicTint, raw } from './state.js?v=75';
-import { findDrawables } from './geometry.js?v=81';
+import { findDrawables } from './geometry.js?v=83';
 
 export function tintByPattern(includes, excludes, rgb) {
   if (!publicTint) return [];

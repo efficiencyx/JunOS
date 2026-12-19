@@ -314,6 +314,56 @@ function stream_copy_guard(callable $emit, array $earlier): array {
     return [$track, $stop, $caught, $flush];
 }
 
+const REPLY_GUARD_WORDS = 12;
+
+function reply_guard_line(int $attempt, string $earlier): string {
+    $earlier = trim(preg_replace('/\s+/', ' ', preg_replace('/\[[^\]]*\]/', ' ', $earlier)));
+    return $attempt === 1
+        ? "(OOC stage direction, not spoken by Anon: you already said \"{$earlier}\" earlier. Say something new, in new words.)"
+        : "(OOC stage direction, not spoken by Anon: still the same line as before. Drop that idea completely and say something you haven't said to him yet.)";
+}
+
+// stream_copy_guard for think-off turns, no draft to watch. her opening
+// gets held and checked before the browser sees a byte of it
+function stream_reply_guard(callable $emit, array $earlier): array {
+    $held = '';
+    $state = 'holding';
+    $hit = null;
+    $decide = function () use (&$held, &$state, &$hit, $earlier) {
+        if ($state !== 'holding') return;
+        [$share, $reply] = copy_closest($held, $earlier);
+        [$state, $hit] = $share >= COPY_GUARD_SHARE ? ['hit', ['earlier' => $reply]] : ['passed', null];
+    };
+    $flush = function () use (&$held, &$state, $emit, $decide) {
+        $decide();
+        if ($state === 'passed' && $held !== '') $emit(['token' => $held]);
+        $held = '';
+    };
+    $track = function (array $out) use (&$held, &$state, $emit, $flush) {
+        if (($out['error'] ?? '') === 'copying' || $state === 'hit') return;
+        if ($state === 'passed') {
+            $emit($out);
+            return;
+        }
+        if (!isset($out['token'])) {
+            $flush();
+            if ($state !== 'hit') $emit($out);
+            return;
+        }
+        $held .= $out['token'];
+        // tags out first, [A:blush|0.6] has a full stop in it
+        $words = preg_replace('/\[[^\]]*(\]|$)/', '', $held);
+        $n = count(copy_words($words));
+        if ($n >= REPLY_GUARD_WORDS || ($n >= COPY_GUARD_MIN_WORDS && preg_match('/[.!?~\n]/', $words))) $flush();
+    };
+    $stop = function () use (&$state): string { return $state === 'hit' ? 'copying' : ''; };
+    $caught = function () use (&$hit, $decide): ?array {
+        $decide();
+        return $hit;
+    };
+    return [$track, $stop, $caught, $flush];
+}
+
 // a turn's stats across tool rounds. generation is spread over
 // every round so those counters add up. the prompt ones do NOT.
 // each round resends the whole transcript, last round's output

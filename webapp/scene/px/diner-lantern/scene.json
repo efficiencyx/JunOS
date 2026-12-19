@@ -32,6 +32,11 @@
    "depth": "mid"
   },
   {
+   "src": "xmas.png?v=469fea12",
+   "depth": "mid",
+   "holiday": "xmas"
+  },
+  {
    "src": "booth.png?v=480394dd",
    "depth": "near"
   }

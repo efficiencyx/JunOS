@@ -3,20 +3,20 @@
 // builds a second copy of the module graph, and the two copies
 // don't share state.
 
-import { playSequence, releaseAll, resetIdle, renderIfDirty, setFidgetsEnabled, setMood, setMouthOverride, startIdle, stopIdle, tick } from './anim.js?v=89';
+import { playSequence, releaseAll, resetIdle, renderIfDirty, setFidgetsEnabled, setMood, setMouthOverride, startIdle, stopIdle, tick } from './anim.js?v=91';
 import { bakeThumb } from './bake.js?v=2';
-import { cameraStates, captureCameraState, currentCameraMode, fitModel, loadPos, measureStage, rendererResolution, setCameraPreset as setRigCameraPreset, watchStageSize, writeCameraStates } from './camera.js?v=79';
-import { drawableAt, faceAnchor, findDrawables, hitTest, isOverModel } from './geometry.js?v=81';
-import { installStageInput } from './input.js?v=10';
-import { mountPlaceholder } from './placeholder.js?v=8';
+import { cameraStates, captureCameraState, currentCameraMode, fitModel, loadPos, measureStage, recenter, rendererResolution, setCameraPreset as setRigCameraPreset, watchStageSize, writeCameraStates } from './camera.js?v=81';
+import { drawableAt, faceAnchor, findDrawables, hitTest, isOverModel } from './geometry.js?v=83';
+import { installStageInput } from './input.js?v=12';
+import { mountPlaceholder } from './placeholder.js?v=10';
 import { cancelPending, debugParam, hold, knows, scheduleSequence, setNow, setOnMissingParam, setTarget, startLoop, stopAllLoops, stopLoop } from './params.js?v=4';
 import { installColorShaderPatch, patchRenderer } from './renderer.js?v=2';
 import { S, app, currentValues, model, paramDefault, paramIndex, paramMax, paramMin, publicTint, raw, setApp, setModel, setParamRanges, setRaw } from './state.js?v=75';
-import { drawableThumb, getDrawableTint, installVariantCompositor, listDrawables, opacityByPattern, screenByPattern, setDrawableOpacity, setDrawableOrderBelow, setDrawableScreen, setDrawableTexture, setDrawableTextures, setDrawableTint, texturesSettled, tintByPattern } from './textures.js?v=82';
+import { drawableThumb, getDrawableTint, installVariantCompositor, listDrawables, opacityByPattern, screenByPattern, setDrawableOpacity, setDrawableOrderBelow, setDrawableScreen, setDrawableTexture, setDrawableTextures, setDrawableTint, texturesSettled, tintByPattern } from './textures.js?v=84';
 
 export {
   bakeThumb, cancelPending, debugParam, drawableAt, drawableThumb, faceAnchor, findDrawables, fitModel,
-  getDrawableTint, hitTest, hold, isOverModel, knows, listDrawables, opacityByPattern, playSequence, releaseAll, resetIdle, scheduleSequence,
+  getDrawableTint, hitTest, hold, isOverModel, knows, listDrawables, opacityByPattern, playSequence, recenter, releaseAll, resetIdle, scheduleSequence,
   screenByPattern, setDrawableOpacity, setDrawableOrderBelow, setDrawableScreen,
   setDrawableTexture, setDrawableTextures, setDrawableTint, setFidgetsEnabled, setMood, setMouthOverride,
   setNow, setOnMissingParam, setTarget, startIdle, startLoop, stopAllLoops, stopIdle, stopLoop,

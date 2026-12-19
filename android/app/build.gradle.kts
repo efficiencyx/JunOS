@@ -22,6 +22,22 @@ android {
         versionName = providers.environmentVariable("JUN_ANDROID_VERSION_NAME").orNull ?: "0.1.0"
 
         ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release")
+                // folder with llama.cpp, Vulkan-Headers, OpenCL-Headers, OpenCL-ICD-Loader and
+                // shaderc checkouts, for machines that can't fetch from github at build time
+                providers.gradleProperty("junNativeDeps").orNull?.let { deps ->
+                    arguments += listOf(
+                        "-DFETCHCONTENT_SOURCE_DIR_LLAMA=$deps/llama.cpp",
+                        "-DFETCHCONTENT_SOURCE_DIR_VULKAN_HEADERS=$deps/Vulkan-Headers",
+                        "-DFETCHCONTENT_SOURCE_DIR_OPENCL_HEADERS=$deps/OpenCL-Headers",
+                        "-DFETCHCONTENT_SOURCE_DIR_OPENCL_ICD_LOADER=$deps/OpenCL-ICD-Loader",
+                        "-DGGML_VULKAN_SHADERC_SOURCE_DIR=$deps/shaderc",
+                    )
+                }
+            }
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -40,6 +56,14 @@ android {
                     keyPassword = providers.environmentVariable("JUN_ANDROID_KEY_PASSWORD").orNull
                 }
             }
+        }
+    }
+
+    ndkVersion = "29.0.14206865"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "4.1.2"
         }
     }
 
@@ -181,12 +205,15 @@ tasks.named("preBuild").configure { dependsOn(verifySherpaAar) }
 
 val verifyPinnedManifests = tasks.register("verifyPinnedManifests") {
     doLast {
-        val file = file("src/main/assets/manifests/litert_model.json")
-        val manifest = JsonSlurper().parse(file) as Map<*, *>
-        check((manifest["download_url"] as? String)?.startsWith("https://") == true)
-        check((manifest["sha256"] as? String)?.matches(Regex("[a-fA-F0-9]{64}")) == true)
-        check((manifest["size"] as? Number)?.toLong()?.let { it > 0 } == true) {
-            "litert_model.json needs a pinned release URL, size, and SHA-256 before a release build."
+        val catalog = JsonSlurper().parse(file("src/main/assets/manifests/models.json")) as List<*>
+        check(catalog.isNotEmpty()) { "models.json lists no models" }
+        catalog.map { it as Map<*, *> }.forEach { model ->
+            check((model["download_url"] as? String)?.startsWith("https://") == true &&
+                (model["sha256"] as? String)?.matches(Regex("[a-fA-F0-9]{64}")) == true &&
+                (model["size"] as? Number)?.toLong()?.let { it > 0 } == true) {
+                "${model["id"]} in models.json needs a pinned release URL, size, and SHA-256 before a release build."
+            }
+            check(model["runtime"] in setOf("litertlm", "gguf")) { "${model["id"]}: unknown runtime ${model["runtime"]}" }
         }
     }
 }
@@ -250,7 +277,7 @@ dependencies {
         implementation("com.google.code.gson:gson:2.14.0")
         implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.0")
     } else {
-        implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
+        implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.1")
     }
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")

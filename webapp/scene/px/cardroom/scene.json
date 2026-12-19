@@ -12,6 +12,11 @@
    "depth": "mid"
   },
   {
+   "src": "xmas.png?v=70677f5f",
+   "depth": "mid",
+   "holiday": "xmas"
+  },
+  {
    "src": "haze.png?v=5179c1ba",
    "depth": "far"
   }

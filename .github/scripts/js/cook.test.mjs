@@ -5,7 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { RECIPES, MINE, HERS, ASKS, LEVELS, kitchen, grade } = await import('../../../webapp/js/cook/recipes.js');
+const { RECIPES: MENU, MINE, HERS, ASKS, LEVELS, kitchen, grade, seasonal } = await import('../../../webapp/js/cook/recipes.js');
+const xmas = await import('../../../webapp/js/holiday/xmas.js');
+const RECIPES = [...MENU, ...seasonal(xmas.recipes)];
 
 test('recipes finish, and the waiting goes both ways', () => {
   let heWaited = false, sheWaited = false;

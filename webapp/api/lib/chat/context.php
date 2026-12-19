@@ -218,7 +218,8 @@ function chat_live_context(array $req, array $user, string $lastUserMsg, string 
 
     $nowStr = $req['client_time'] !== '' ? $req['client_time'] : date('l, F j, Y \a\t g:i A T');
     // sits right above the notes. a dated note means nothing without it
-    $contextParts[] = "## Current date and time\nIt is currently " . $nowStr . ".";
+    $dayLine = (string)(holiday_get($req['holiday'] ?? '')['days'][$req['today'] ?? ''] ?? '');
+    $contextParts[] = "## Current date and time\nIt is currently " . $nowStr . "." . ($dayLine !== '' ? ' ' . $dayLine : '');
 
     $memoryBlock = memory_recent_context((int)$user['id'], memory_context_turns($lastUserMsg, chat_last_reply($req), chat_prev_user_message($req)));
     if ($memoryBlock !== '') $contextParts[] = $memoryBlock;
@@ -276,6 +277,7 @@ function chat_live_context(array $req, array $user, string $lastUserMsg, string 
             'arcade' => 'go to the arcade together',
             'ski' => 'go skiing together',
             'cook' => 'cook something together',
+            'holiday' => 'go to ' . (holiday_get($req['holiday'] ?? '')['event'] ?? 'the seasonal event in town') . ' together',
         ][$invite];
         $trip = $req['game'] ? game_trip($invite, $req['game_outing']) : null;
         $then = $trip !== null && $trip['going'] === false ? "It cannot happen right now: {$trip['note']}"
@@ -290,13 +292,14 @@ function chat_live_context(array $req, array $user, string $lastUserMsg, string 
     // idle nudge they'd answer not_available_on_idle anyway
     if ($toolsOffered && !$req['ephemeral'] && $req['cue'] === '' && $invite === '' && $approvedWebSearchQuery === null
         && random_int(1, $req['idle'] ? INITIATIVE_ODDS_IDLE : INITIATIVE_ODDS_REPLY) === 1) {
+        $event = holiday_outing($req['holiday'] ?? '') !== '' ? (string)(holiday_get($req['holiday'] ?? '')['event'] ?? '') : '';
         $contextParts[] = "## Take the initiative\n"
             . "Right now YOU want something from Anon. Pick ONE and actually ask for it in this reply, in your own words: "
             . "going to Annalie's shop together, karaoke, a game of blackjack, going out for lunch or dinner, watching "
-            . "something together, the arcade, skiing, cooking together, or something small that fits the moment (a headpat, "
+            . "something together, the arcade, skiing, cooking together, " . ($event !== '' ? "{$event}, " : '') . "or something small that fits the moment (a headpat, "
             . "hearing about his day, him changing your outfit, a compliment, a promise). "
-            . "Do not call enter_shop, enter_karaoke, play_cards, go_out_to_eat, watch_together, visit_arcade, ski_trip or "
-            . "cook_together yet - only once he says yes.";
+            . "Do not call enter_shop, enter_karaoke, play_cards, go_out_to_eat, watch_together, visit_arcade, ski_trip"
+            . ($event !== '' ? ', cook_together or holiday_outing' : ' or cook_together') . " yet - only once he says yes.";
     }
 
     // v8 barely saw flee in training so she almost never reaches for

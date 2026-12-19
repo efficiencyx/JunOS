@@ -1,11 +1,12 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
+import * as Live2D from '../live2d/live2d.js?v=96';
 import * as MobileViewport from '../core/viewport.js?v=1';
 import { colorGroup } from '../outfit/catalog.js?v=7';
 import { colors } from '../outfit/current.js?v=8';
 import { hexToHsv, hsvToHex, normalizeHex } from '../outfit/colors.js?v=1';
-import { optPopEl, positionOptionsPopup } from './tiles.js?v=62';
-import { setColor } from '../outfit/apply.js?v=50';
+import { optPopEl, positionOptionsPopup } from './tiles.js?v=64';
+import { setColor } from '../outfit/apply.js?v=52';
 import { t } from '../core/i18n.js?v=3';
+import * as Mods from '../mods/mods.js?v=123';
 
 function paintColorButton(button) {
   const keys = (button.dataset.colorKeys || '').split(',').filter(Boolean);
@@ -304,11 +305,28 @@ export function showColorPicker(anchor, label, state, embedContainer) {
   if (!embedContainer) positionColorPicker();
 }
 
+// a mod keeping its own colours makes this picker look broken
+function modColorToggle(keys) {
+  const ids = keys.flatMap(key => {
+    const g = colorGroup(key);
+    return g ? Live2D.findDrawables(g.includes, g.excludes) : [];
+  });
+  const painting = Mods.paintedBy(ids);
+  if (!painting.length) return null;
+  const names = [...new Set(painting.map(p => p.mod.name))].join(', ');
+  return {
+    label: t('color.modFollow', '{mods} paints over this. Use her colors on it', { mods: names }),
+    get: () => painting.every(p => Mods.followsHerColors(p.mod, p.itemIndex)),
+    set: (on) => painting.forEach(p => Mods.setFollowsHerColors(p.mod.guid, p.itemIndex, on)),
+  };
+}
+
 function openColorPicker(anchor, keys, label) {
   const validKeys = keys.filter(key => key in colors);
   showColorPicker(anchor, label, {
     keys: validKeys,
     labels: validKeys.map(key => (colorGroup(key) || {}).label || key),
+    toggle: modColorToggle(validKeys),
   });
 }
 

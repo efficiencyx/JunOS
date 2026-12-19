@@ -8,14 +8,15 @@ import { api, apiJson } from '../core/api.js?v=1';
 import * as ChatAPI from '../core/chat-api.js?v=9';
 import { applyI18n, t } from '../core/i18n.js?v=3';
 import * as Names from '../core/names.js?v=1';
-import * as Prefs from '../core/prefs.js?v=11';
-import { configureTts, hide as hideCard, say } from '../core/speech-card.js?v=30';
+import * as Prefs from '../core/prefs.js?v=13';
+import { configureTts, hide as hideCard, say } from '../core/speech-card.js?v=32';
 import { localTimeString } from '../core/util.js?v=1';
-import * as Actions from '../live2d/actions.js?v=120';
-import * as Live2D from '../live2d/live2d.js?v=94';
+import { holidayFields, ready as holidayReady } from '../core/holiday.js?v=1';
+import * as Actions from '../live2d/actions.js?v=122';
+import * as Live2D from '../live2d/live2d.js?v=96';
 import { app } from '../live2d/state.js?v=75';
-import * as Outfit from '../outfit/outfit.js?v=120';
-import * as TTS from '../voice/tts.js?v=157';
+import * as Outfit from '../outfit/outfit.js?v=122';
+import * as TTS from '../voice/tts.js?v=159';
 import { startSkybox } from './skybox.js?v=3';
 import * as TripLoader from './trip-loader.js?v=77';
 
@@ -30,6 +31,7 @@ export async function open({ where, walking, arrived, talkNote, fallback }) {
   const lastLine = document.getElementById('lastLine');
 
   const me = await Auth.me().catch(() => null);
+  await holidayReady;
   if (!me) { location.replace('index.html'); return null; }
   // she has to have agreed in chat. a dead endpoint counts as
   // open, this is a story rule not a security one
@@ -64,7 +66,7 @@ export async function open({ where, walking, arrived, talkNote, fallback }) {
       history.push({ role: 'user', content });
       ChatAPI.chat(
         { messages: [...history], conversation_id: conversationId, ephemeral: true,
-          client_time: localTimeString(), outfit_context: Outfit.describe() },
+          client_time: localTimeString(), ...holidayFields(), outfit_context: Outfit.describe() },
         {
           onToken: (tok) => { text += tok; },
           onRestart: () => { text = ''; },

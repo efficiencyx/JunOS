@@ -82,6 +82,11 @@ if (require_method('GET', 'POST') === 'GET') {
     $trip['can_force'] = $canForce;
     $trip['watch'] = true;
     $trip['frame_every'] = watch_frame_every();
+    // what she picks his market present off, the outing you two do most
+    $stats = array_intersect_key(ach_stats($userId), array_flip(['cooked', 'ski', 'cards', 'arcade', 'dates']));
+    arsort($stats);
+    $trip['her_gift_hint'] = $stats && reset($stats) > 0 ? (string)key($stats) : '';
+    $trip['ski_trips'] = (int)($stats['ski'] ?? 0);
     json_out($trip);
 }
 
@@ -92,7 +97,8 @@ if ($action === 'go') {
     $where = (string)($body['where'] ?? '');
     $tourTrip = $where === 'shop' && ($body['tour'] ?? false) === true && !tour_done($userId);
     if ((!$canForce && !$tourTrip) || ban_blocked($userId)) fail(403, 'forbidden');
-    if (!in_array($where, ['shop', 'karaoke', 'date', 'watch', 'arcade', 'ski', 'cook'], true)) fail(400, 'invalid_request');
+    $seasonal = array_filter(array_column(holiday_registry(), 'outing'));
+    if (!in_array($where, ['shop', 'karaoke', 'date', 'watch', 'arcade', 'ski', 'cook', ...$seasonal], true)) fail(400, 'invalid_request');
     trip_set($userId, $where, (int)($body['conversation_id'] ?? 0));
     json_out(['ok' => true]);
 }
@@ -176,6 +182,21 @@ if ($action === 'home') {
         $note = "Cooked {$what} with Anon at home." . ($grade !== '' ? " It came out a {$grade}." : '');
         outing_keep($userId, $trip, 'cook', $note, $recap);
         ach_add($userId, 'cooked');
+    }
+    if ($where === 'market') {
+        $skate = is_array($body['skate'] ?? null) ? $body['skate'] : [];
+        $pts = fn($k) => max(0, min(100000, (int)($skate[$k] ?? 0)));
+        $gifts = is_array($body['gifts'] ?? null) ? $body['gifts'] : [];
+        $given = outing_line($gifts['given'] ?? '', 60);
+        $got = outing_line($gifts['received'] ?? '', 60);
+        $recap = outing_recap($table, 'Anon and I just spent the evening at the Christmas market in the town square.',
+            "Not the skating score or the presents, that's already written down.");
+        $note = 'Went to the Christmas market with Anon.';
+        if ($pts('me') + $pts('her') > 0) $note .= " We went ice skating together, he scored {$pts('me')} and I scored {$pts('her')}.";
+        if ($given !== '' && $got !== '') $note .= " We swapped presents under the big tree: he gave me {$given}, I gave him {$got}.";
+        outing_keep($userId, $trip, 'market', $note, $recap);
+        ach_add($userId, 'market');
+        if ($given !== '' && $got !== '') ach_add($userId, 'xmas_gifts');
     }
     if ($where === 'shop') ach_add($userId, 'shops');
     trip_clear($userId);

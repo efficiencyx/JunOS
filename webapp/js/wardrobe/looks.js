@@ -1,5 +1,5 @@
-import { Presets, applyPreset, decodeOutfitCode, encodeOutfitCode, endPreview, schedulePreview } from '../outfit/presets.js?v=50';
-import { clearWornHover, wdOverlay } from './panel.js?v=62';
+import { Presets, applyPreset, decodeOutfitCode, encodeOutfitCode, endPreview, schedulePreview } from '../outfit/presets.js?v=52';
+import { clearWornHover, wdOverlay } from './panel.js?v=64';
 import { locale, t } from '../core/i18n.js?v=3';
 import { hold } from '../core/hold.js?v=2';
 

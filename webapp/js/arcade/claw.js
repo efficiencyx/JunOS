@@ -2,7 +2,8 @@
 // in the chute counts, knocked in by accident too
 
 import { THREE, V, mat, bake, outline, roundedBox, cssColor, canvasTex } from '../trip/three-stage.js?v=5';
-import { hall, glow } from './hall.js?v=6';
+import { hall, glow } from './hall.js?v=7';
+import { holidayContent } from '../core/holiday.js?v=1';
 
 export const NAME = 'claw machine';
 export const title = (t) => t('arcade.claw', 'Claw machine');
@@ -26,6 +27,8 @@ export const KINDS = [
   { name: 'green frog', label: (t) => t('arcade.frog', 'a green frog'), col: '#bfe49a', alt: '#eef8d8', ears: 'frog' },
   { name: 'orange fox', label: (t) => t('arcade.fox', 'an orange fox'), col: '#f4b884', alt: '#fff6ea', ears: 'fox' },
 ];
+
+const pool = () => [...KINDS, ...holidayContent().plushies];
 
 const M4 = () => new THREE.Matrix4();
 const at = (x, y, z) => M4().makeTranslation(x, y, z);
@@ -90,6 +93,19 @@ export function plush(kind, r) {
   if (ears === 'duck') ball(r * 0.2, alt, place(0, r * 0.4, r * 0.66, 0, 0, 0, 1.3, 0.45, 1));
   if (ears === 'cat' || ears === 'fox') nub(r * 0.1, r * 0.7, ears === 'fox' ? alt : col, place(r * 0.32, -r * 0.5, -r * 0.7, 0.9, 0, -0.6));
   if (ears === 'bunny') ball(r * 0.2, alt, at(0, -r * 0.5, -r * 0.72));
+  if (ears === 'reindeer') {
+    for (const s of [-1, 1]) {
+      nub(r * 0.05, r * 0.45, '#6a4428', place(s * r * 0.3, r * 1.2, -r * 0.05, 0, 0, -s * 0.4));
+      nub(r * 0.04, r * 0.2, '#6a4428', place(s * r * 0.5, r * 1.32, -r * 0.05, 0, 0, -s * 1.1));
+    }
+    ball(r * 0.12, '#d8202c', at(0, r * 0.42, r * 0.7));
+  }
+  if (ears === 'snowman') {
+    add(new THREE.ConeGeometry(r * 0.08, r * 0.3, 10), '#f0821e', place(0, r * 0.42, r * 0.8, Math.PI / 2));
+    add(new THREE.CylinderGeometry(r * 0.38, r * 0.38, r * 0.4, 20), '#2a1d33', at(0, r * 1.18, 0));
+    add(new THREE.CylinderGeometry(r * 0.6, r * 0.6, r * 0.06, 24), '#2a1d33', at(0, r * 0.98, 0));
+    add(new THREE.TorusGeometry(r * 0.56, r * 0.09, 8, 24), '#d83848', place(0, r * 0.1, 0, Math.PI / 2));
+  }
   const mesh = outline(new THREE.Mesh(bake(parts, { flat: false }), PLUSH), r * 0.05);
   const face = new THREE.Mesh(
     new THREE.SphereGeometry(r * (ghost ? 0.79 : 0.7), 20, 10, Math.PI / 2 - 0.62, 1.24, Math.PI / 2 - (ghost ? 0.3 : 0.42), 0.84),
@@ -328,7 +344,8 @@ export function preview(rand) {
   clawRig(g).set({ x: 0.35, y: 1.9, z: 0.1, open: 0.6 });
   for (let i = 0; i < 22; i++) {
     const r = 0.18 + rand() * 0.07, top = i >= 15, k = top ? i - 15 : i;
-    const p = plush(KINDS[Math.floor(rand() * KINDS.length)], r);
+    const kinds = pool();
+    const p = plush(kinds[Math.floor(rand() * kinds.length)], r);
     p.position.set(-0.4 + (k % 5) * 0.36 + (top ? 0.18 : 0) + rand() * 0.08, r + (top ? 0.3 : 0), -0.6 + Math.floor(k / 5) * 0.5 + (top ? 0.25 : 0) + rand() * 0.1);
     p.rotation.set((rand() - 0.5) * 0.6, (rand() - 0.5) * 1.6, (rand() - 0.5) * 0.6);
     g.add(p);
@@ -356,8 +373,9 @@ export function play({ s, t, OOC, o, rand, panel, hud, text, button, view, signa
   s.world.add(spot);
 
   const bodies = [];
+  const kinds = pool();
   for (let i = 0; i < 20; i++) {
-    const kind = KINDS[Math.floor(rand() * KINDS.length)];
+    const kind = kinds[Math.floor(rand() * kinds.length)];
     const r = 0.18 + rand() * 0.07;
     const mesh = plush(kind, r);
     mesh.rotation.y = (rand() - 0.5) * 1.4;

@@ -162,3 +162,4 @@ for ($try = 1; ; $try++) {
 }
 Write-Host "Removed $root. Jun is uninstalled."
 Write-Host 'Left in place: git and any Python installed for voice or asset recovery - remove via Settings > Apps if unwanted.'
+Write-Host 'Your browser keeps its own copy of her look and your mods for https://127.0.0.1. A new account starts clean. To remove it now, clear the site data for that address in the browser.'

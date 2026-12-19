@@ -4,6 +4,7 @@
 // tools/art/make_arcade_props.py, load() failing keeps the box ones
 
 import { THREE, seeded, mat, outline, canvasTex } from '../trip/three-stage.js?v=5';
+import { dress } from '../holiday/decor3d.js?v=1';
 
 const FLOOR = -1.4, CEIL = 3.6;
 const NEON = ['#ff4fa3', '#3fe0ff', '#b46bff', '#ffe36a', '#4fff9a'];
@@ -263,6 +264,8 @@ export function hall(s) {
     g.position.set(x, CEIL - 0.1, z);
     w.add(panel, g);
   }
+
+  dress('arcade', w);
 
   for (const [color, x, y, z, power] of [['#ff4fa3', -6, 2.4, -3, 9], ['#3fe0ff', 6, 2.4, -3, 9], ['#b46bff', 0, 3, -5, 7], ['#ffd8a0', 0, 3.2, 3, 6]]) {
     const light = new THREE.PointLight(color, power, 14, 1.4);

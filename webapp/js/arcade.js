@@ -2,12 +2,12 @@
 // wins are hers, that's the deal, and every result goes in the recap
 
 import { t } from './core/i18n.js?v=3';
-import * as Outing from './trip/outing.js?v=4';
+import * as Outing from './trip/outing.js?v=7';
 import { stage, seeded } from './trip/three-stage.js?v=5';
 import { snapshot } from './trip/thumb.js?v=1';
-import { hall, load } from './arcade/hall.js?v=6';
-import * as Claw from './arcade/claw.js?v=8';
-import * as Gallery from './arcade/gallery.js?v=7';
+import { hall, load } from './arcade/hall.js?v=7';
+import * as Claw from './arcade/claw.js?v=9';
+import * as Gallery from './arcade/gallery.js?v=8';
 
 const { OOC } = Outing;
 const GAMES = { claw: Claw, gallery: Gallery };

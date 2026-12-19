@@ -3,7 +3,8 @@
 // whoever the camera follows, so the slope never ends
 
 import { THREE, mat, bake, canvasTex } from '../trip/three-stage.js?v=5';
-import { SLOPE, HALF, NATURE, KIT } from './run.js?v=9';
+import { SLOPE, HALF, NATURE, KIT } from './run.js?v=20';
+import { dress } from '../holiday/decor3d.js?v=1';
 
 const HORIZON = '#dfe9f5', ZENITH = '#3d7dd8';
 const SUN = new THREE.Vector3(-0.6, 0.5, -0.62).normalize();
@@ -226,6 +227,7 @@ export function mountain(s, rand) {
   arch.add(banner);
   // far enough down that the camera waiting at the top sits uphill of it
   arch.position.z = -12;
+  dress('ski', arch);
   slope.add(arch);
 
   const puff = tex(64, 64, (g) => {

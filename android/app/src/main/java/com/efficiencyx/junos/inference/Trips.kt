@@ -8,7 +8,7 @@ object Trips {
     @Volatile var current: Trip? = null
 
     val TOOLS = mapOf("enter_shop" to "shop", "enter_karaoke" to "karaoke", "go_out_to_eat" to "date", "play_cards" to "cards",
-        "visit_arcade" to "arcade", "ski_trip" to "ski", "cook_together" to "cook")
+        "visit_arcade" to "arcade", "ski_trip" to "ski", "cook_together" to "cook", "holiday_outing" to "holiday")
 
     private const val APOS = "['’]?"
     private val WORDS = mapOf(
@@ -38,7 +38,8 @@ object Trips {
 
     fun wordsIn(text: String): List<String> {
         val clean = TAG.replace(text, " ").lowercase()
-        return WORDS.filterValues { it.containsMatchIn(clean) }.keys.toList()
+        val seasonal = Holidays.words().takeIf { it.isNotEmpty() }?.let { mapOf("holiday" to Regex("\\b(?:$it)\\b")) }.orEmpty()
+        return (WORDS + seasonal).filterValues { it.containsMatchIn(clean) }.keys.toList()
     }
 
     fun hasNo(text: String) = NO.containsMatchIn(NOT_A_NO.replace(text.lowercase(), ""))

@@ -1,12 +1,12 @@
 import { chatInput, sendBtn } from './dom.js?v=77';
-import { replayFaceBubbleIntro, scheduleFaceBubbleHide, showFaceBubble } from './face-bubble.js?v=104';
-import { loadMood } from './mood.js?v=95';
+import { replayFaceBubbleIntro, scheduleFaceBubbleHide, showFaceBubble } from './face-bubble.js?v=106';
+import { loadMood } from './mood.js?v=98';
 import { escapeHtml } from '../core/util.js?v=1';
 import * as Names from '../core/names.js?v=1';
-import { prop, room } from '../trip/scene.js?v=7';
-import * as TTS from '../voice/tts.js?v=157';
-import * as VoiceMode from '../voice/voicemode.js?v=105';
-import * as Live2D from '../live2d/live2d.js?v=94';
+import { prop, room } from '../trip/scene.js?v=8';
+import * as TTS from '../voice/tts.js?v=159';
+import * as VoiceMode from '../voice/voicemode.js?v=107';
+import * as Live2D from '../live2d/live2d.js?v=96';
 import { lang, locale, t } from '../core/i18n.js?v=3';
 
 // the phone's slide in welcome.css is .6s after a .15s delay
@@ -327,6 +327,7 @@ export function playWelcome() {
   const live = listOf(payload.live).filter(s => typeof s === 'string' && s.trim());
   if (payload.mood_changed) loadMood();
 
+  const replay = !!payload.replay;
   const unreadCount = milestones.reduce((n, m) => n + listOf(m.items).length, 0);
   if (!unreadCount) {
     react(live, tier);
@@ -334,15 +335,15 @@ export function playWelcome() {
   }
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const scene = buildScene(tier, milestones, !reduced);
+  const scene = buildScene(tier, milestones, !reduced && !replay);
   const { root, phone, thread } = scene;
 
   if (history.length) {
     append(thread, el('li', 'wp-divider', stamp(history[0].at)));
     for (const turn of history) append(thread, bubble(turn.role === 'user' ? 'his' : 'her', String(turn.text || '')));
   }
-  scene.unread.textContent = String(unreadCount);
-  const mark = append(thread, el('li', 'wp-divider wp-unread-mark', t('phone.unread', '{n} unread', { n: unreadCount })));
+  if (!replay) scene.unread.textContent = String(unreadCount);
+  const mark = replay ? null : append(thread, el('li', 'wp-divider wp-unread-mark', t('phone.unread', '{n} unread', { n: unreadCount })));
   for (const m of milestones) {
     const divider = append(thread, el('li', 'wp-divider', stamp(m.at)));
     divider.dataset.tier = m.tier;
@@ -354,7 +355,7 @@ export function playWelcome() {
   }
   // the unread wall fills the screen, history stays up there for
   // whoever scrolls back. and that's the last time WE scroll it
-  const toUnread = () => { thread.scrollTop = mark.offsetTop - 8; };
+  const toUnread = () => { thread.scrollTop = mark ? mark.offsetTop - 8 : thread.scrollHeight; };
 
   const timers = [];
   let closed = false;
@@ -427,6 +428,7 @@ export function playWelcome() {
     setTimeout(() => {
       root.remove();
       if (!replied) react(live, tier);
+      refreshPhoneButton();
     }, reduced ? CLOSE_REDUCED_MS : CLOSE_MS);
   }
   openScene = close;
@@ -443,6 +445,33 @@ export function playWelcome() {
 
 // six lines from a long absence is a while to sit through. he
 // reaches for the chat box, she's done
+let phoneButton = null;
+
+async function phoneLog() {
+  try {
+    const r = await fetch('api/consolidate.php?action=phone', { credentials: 'same-origin' });
+    return r.ok ? listOf((await r.json()).milestones) : [];
+  } catch (e) { return []; }
+}
+
+async function refreshPhoneButton() {
+  if (phoneButton) phoneButton.hidden = !(await phoneLog()).length;
+}
+
+export async function openPhone() {
+  const milestones = await phoneLog();
+  if (!milestones.length) return;
+  pending = { replay: true, tier: 'none', history: [], milestones, live: [] };
+  playWelcome();
+}
+
+export function initPhoneButton(button) {
+  if (!button) return;
+  phoneButton = button;
+  button.addEventListener('click', openPhone);
+  refreshPhoneButton();
+}
+
 function abortOnInteraction() {
   const stop = () => { if (endReaction) endReaction(true); };
   chatInput.addEventListener('focus', stop, { once: true });

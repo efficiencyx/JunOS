@@ -1,27 +1,31 @@
 // one run, two skiers, one field. the slope group is tilted SLOPE
 // rad and everything on it sits at (x, 0, -d), d is metres downhill
 
-import { THREE, mat, bake, blob, canvasTex } from '../trip/three-stage.js?v=5';
-import { skier, RIDERS } from './skier.js?v=5';
+import { THREE, mat, bake, blob, canvasTex, seeded } from '../trip/three-stage.js?v=5';
+import { skier, RIDERS } from './skier.js?v=11';
 
 export const SLOPE = 0.24;
 export const HALF = 11;
-const V0 = 11, VMAX = 30, RAMP = 0.016;
-const SIDE = 9, ACCEL = 38;
+const V0 = 11, VMAX = 30, PUSH = 7;
 const LOOK = 2.2;
 const GATE_W = 1.3, BONUS = 15;
 const KICK = { w: 3.2, len: 4, h: 1.1 }, CLEAR = 60;
-const G = 13, SPIN = Math.PI * 2 / 0.7, FLIP = Math.PI * 2 / 0.9, TURN = Math.PI * 2;
+const SPIN = Math.PI * 2 / 0.7, FLIP = Math.PI * 2 / 0.9, TURN = Math.PI * 2;
 const SPIN_PTS = 20, FLIP_PTS = 30;
-// grip scales steering and how fast a turn dies off, speed the top speed
+// drag k*v^2: standing tops out ~15 m/s, full tuck ~30. slip past
+// CARVE rad is a skid and bleeds speed. ABSORB = m/s^2 the knees eat before a bump throws you
+const G = 9.81 * Math.cos(SLOPE), PULL = 9.81 * Math.sin(SLOPE);
+// a full pizza (snowplow) brakes like this much extra snow friction
+const PIZZA = 0.45;
+const DRAG = 0.0085, TUCK_DRAG = 0.0021, EDGE = 12, CARVE = 0.25, SKID = 1.4, MAXH = 0.7, ABSORB = 30;
+// grip scales the edge (squared, ice washes out) and the turn rate, mu is snow friction
 const GROUND = {
-  groomed: { grip: 1, speed: 1 },
-  ice: { grip: 0.4, speed: 1.1 },
-  powder: { grip: 0.8, speed: 0.84 },
-  moguls: { grip: 0.85, speed: 0.9 },
+  groomed: { grip: 1, mu: 0.05 },
+  ice: { grip: 0.45, mu: 0.025 },
+  powder: { grip: 0.8, mu: 0.12 },
+  moguls: { grip: 0.85, mu: 0.08 },
 };
 const solid = (o) => o.kind !== 'gate' && o.kind !== 'kicker';
-const speedAt = (d) => Math.min(VMAX, V0 + d * RAMP);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (k) => 1 - Math.exp(-k);
 const hash = (x, y, z, k) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + k * 4.581) * 43758.5453; return s - Math.floor(s); };
@@ -295,32 +299,64 @@ function field(rand) {
   };
 }
 
-const steer = (goal, x, vx) => clamp((goal - x) * 1.2 - vx * 0.35, -1, 1);
+// h is where the skis point, dir where she's actually going, both
+// rad off the fall line. returns the slip between them
+function glide(r, { want, tuck, brake, pizza = 0 }, g, dt) {
+  if (brake) r.h += ((r.h < 0 ? -1.35 : 1.35) - r.h) * ease(dt * 5);
+  else if (want) r.h += want * (0.7 + Math.min(1.3, r.v / 10)) * g.grip * (1 - 0.4 * tuck) * (1 - 0.5 * pizza) * dt;
+  else r.h *= Math.exp(-1.6 * g.grip * dt);
+  // past MAXH only after a hockey stop, ease back instead of snapping
+  if (!brake && Math.abs(r.h) > MAXH) r.h -= Math.sign(r.h) * Math.min(Math.abs(r.h) - MAXH, 3 * dt);
+  const slip = r.h - r.dir;
+  r.dir += slip * ease(dt * EDGE * g.grip * g.grip);
+  const drag = DRAG + (TUCK_DRAG - DRAG) * tuck;
+  r.v = Math.max(0, r.v + (PULL * Math.cos(r.dir) - (g.mu + PIZZA * pizza) * G - drag * r.v * r.v - SKID * Math.max(0, Math.abs(slip) - CARVE) * r.v) * dt);
+  r.vx = r.v * Math.sin(r.dir);
+  r.x += r.vx * dt;
+  if (Math.abs(r.x) > HALF) {
+    r.x = Math.sign(r.x) * HALF;
+    r.v *= Math.abs(Math.cos(r.dir));
+    r.dir = 0;
+  }
+  r.prev = r.d;
+  r.d += r.v * Math.cos(r.dir) * dt;
+  return slip;
+}
+
+// she tucks more the further she gets, that's her speed-up with distance
+function drive(r, goal) {
+  const aim = Math.asin(clamp((goal - r.x) * 1.2 / Math.max(r.v, 4), -0.9, 0.9));
+  const want = clamp((aim - r.h) * 3, -1, 1);
+  return { want, tuck: Math.abs(want) < 0.4 ? clamp((r.d - 40) / 900, 0, 1) : 0, brake: false };
+}
 
 // plays her own steering forward to each obstacle's time, so a
 // line that sweeps through a tree on the way over costs the same
 // as ending on it
 function line(h, goal, ahead, ground) {
-  let x = h.x, vx = h.vx, t = 0, cost = 0;
+  const sim = { x: h.x, d: h.d, v: h.v, h: h.h, dir: h.dir, prev: h.d };
+  let t = 0, cost = 0;
   const dt = 1 / 30;
   for (const o of ahead) {
-    const when = (o.d - h.d) / h.v;
-    while (t < when) {
-      vx = clamp(vx + steer(goal, x, vx) * ACCEL * ground(h.d + h.v * t).grip * dt, -SIDE, SIDE);
-      x = clamp(x + vx * dt, -HALF, HALF);
+    while (sim.d < o.d && t < LOOK + 1) {
+      glide(sim, drive(sim, goal), ground(sim.d), dt);
       t += dt;
     }
+    const x = sim.x;
     if (o.kind === 'gate') { if (!o.got.her && Math.abs(x - o.x) < GATE_W - 0.4) cost -= 2; }
     else if (o.kind === 'kicker') { if (!o.got.her && Math.abs(x - o.x) < KICK.w / 2 - 0.4) cost -= 3; }
-    else if (x > o.x0 - 0.8 && x < o.x1 + 0.8) cost += 40 * (1 + LOOK - when);
+    else if (x > o.x0 - 0.8 && x < o.x1 + 0.8) cost += 40 * (1 + LOOK - t);
   }
   return cost;
 }
 
 // fx is the mountain (slope group, puff texture, text sprites),
 // target is where she stops paying attention. input is {left, right}
-export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
+// skill 0 is his first trip (pizza to coast and to stop), 1 parallel + hockey stop
+export function course(s, { rand, fx, target, input, tag, skill = 1, on = () => {} }) {
   const slope = fx.slope;
+  // spray and shake get their own stream, so a visual tweak never reshuffles the field
+  const dust = seeded(7);
   const cam = s.camera;
   const things = [];
   const fill = field(rand);
@@ -346,7 +382,7 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
   };
 
   function rider(who, x) {
-    const r = { who, x, y: 0, vx: 0, d: 0, prev: 0, v: 0, goal: x, m: null, air: null, down: 0, bonus: 0, roll: 1, mesh: RIDER[who]?.() || skier(RIDERS[who]), track: tracks(slope) };
+    const r = { who, x, y: 0, vx: 0, vy: 0, d: 0, prev: 0, v: 0, h: 0, dir: 0, goal: x, lean: 0, tuck: 0, comp: 0, side: 0, plant: 0, planted: -9, pizza: 0, tumble: 0, m: null, air: null, down: 0, bonus: 0, roll: 1, mesh: RIDER[who]?.() || skier(RIDERS[who]), track: tracks(slope) };
     r.mesh.root.position.x = x;
     r.mesh.root.rotation.order = 'YXZ';
     r.shade = blob(0.55);
@@ -384,8 +420,9 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
     r.air = null;
     r.down = 0;
     r.roll = rand() < 0.5 ? -1 : 1;
+    r.tumble = Math.floor(r.v / 12);
     if (o) o.shake = 1;
-    for (let i = 0; i < 80; i++) puffs.emit(r.x, r.y + 0.3, -r.d, r.vx * 0.3, 3, -r.v * 0.4, rand);
+    for (let i = 0; i < 80; i++) puffs.emit(r.x, r.y + 0.3, -r.d, r.vx * 0.3, 3, -r.v * 0.4, dust);
     if (r === focus()) shake = 0.5;
     on('crash', r.who, r.m);
   }
@@ -397,11 +434,13 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
     floats.push({ sp, r, t: 0 });
   }
 
-  // she picks a trick that fits her airtime, so she always lands it
-  function launch(r, o) {
-    o.got[r.who] = true;
-    const vy = 4.5 + r.v * 0.12, y = r.y;
+  // she picks a trick that fits her airtime, so she always lands it.
+  // a bump pop is no trick, the keys keep steering nothing till you land
+  function launch(r, vy, o) {
+    const y = r.y;
     r.air = { y, vy, spin: 0, flip: 0 };
+    if (!o) { r.air.want = { spin: 0, flip: 0 }; r.air.pop = true; return; }
+    o.got[r.who] = true;
     if (r !== her) return;
     const t = (vy + Math.sqrt(vy * vy + 2 * G * y)) / G - 0.15;
     const spins = Math.floor(rand() * (Math.floor(t * SPIN / TURN) + 1));
@@ -425,14 +464,18 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
     a.flip += flip * FLIP * dt;
     a.vy -= G * dt;
     a.y += a.vy * dt;
+    r.v += (PULL * Math.cos(r.dir) - TUCK_DRAG * r.v * r.v) * dt;
+    r.vx = r.v * Math.sin(r.dir);
     r.x = clamp(r.x + r.vx * dt, -HALF, HALF);
     r.prev = r.d;
-    r.d += r.v * dt;
+    r.d += r.v * Math.cos(r.dir) * dt;
     const floor = floorAt(r.x, r.d);
     if (a.y > floor) { r.y = a.y; return; }
     r.y = floor;
+    r.vy = 0;
     r.air = null;
-    for (let i = 0; i < 24; i++) puffs.emit(r.x, r.y + 0.1, -r.d, r.vx * 0.3, 2, -r.v * 0.2, rand);
+    r.comp = Math.min(0.6, r.comp - a.vy * 0.06);
+    for (let i = 0; i < 24; i++) puffs.emit(r.x, r.y + 0.1, -r.d, r.vx * 0.3, 2, -r.v * 0.2, dust);
     if (off(a.spin) > 0.7 || off(a.flip) > 0.7) return crash(r, null);
     const spins = Math.round(Math.abs(a.spin) / TURN), flips = Math.round(a.flip / TURN);
     const pts = spins * SPIN_PTS + Math.abs(flips) * FLIP_PTS;
@@ -445,33 +488,44 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
   function move(r, dt) {
     if (r.m !== null) {
       r.down += dt;
-      r.v *= Math.exp(-2.6 * dt);
+      r.v *= Math.exp(-(r.tumble ? 1.4 : 2.6) * dt);
       r.vx *= Math.exp(-3 * dt);
       r.x = clamp(r.x + r.vx * dt, -HALF, HALF);
       r.d += r.v * dt;
       r.y = Math.max(floorAt(r.x, r.d), r.y - 6 * dt);
+      if (r.v > 4 && dust() < dt * 20) puffs.emit(r.x, r.y + 0.2, -r.d, r.vx * 0.3, 2, -r.v * 0.3, dust);
       return;
     }
     if (r.air) return fly(r, dt);
-    let want;
-    if (r === her) {
-      plan(r);
-      want = steer(r.goal, r.x, r.vx);
-    } else want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (!r.v && !r.d) r.v = PUSH;
+    const both = input.left && input.right;
+    const want = both ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0), tuck = input.up || both ? 1 : 0;
+    const plow = skill < 0.5;
+    const ctl = r === her ? (plan(r), drive(r, r.goal)) : {
+      want, tuck,
+      brake: !!input.down && !plow,
+      pizza: input.down && plow ? 1 : !want && !tuck && !input.down ? 0.25 * (1 - skill) : 0,
+    };
     const g = ground(r.d);
-    r.vx = clamp(r.vx + want * ACCEL * g.grip * dt, -SIDE, SIDE);
-    if (!want) r.vx *= Math.exp(-5 * g.grip * g.grip * dt);
-    r.x += r.vx * dt;
-    if (Math.abs(r.x) > HALF) { r.x = Math.sign(r.x) * HALF; r.vx = 0; }
-    const top = speedAt(r.d) * g.speed * (1 - 0.08 * Math.abs(r.vx) / SIDE);
-    r.v = r.v ? r.v + (top - r.v) * ease(dt * 1.5) : top;
-    r.prev = r.d;
-    r.d += r.v * dt;
-    r.y = floorAt(r.x, r.d);
+    const was = r.dir;
+    const slip = glide(r, ctl, g, dt);
+    const lean = clamp(0.5 * Math.atan(r.v * (r.dir - was) / dt / 9.81), -0.45, 0.45);
+    r.lean += (lean - r.lean) * ease(dt * 4);
+    r.tuck += (ctl.tuck - r.tuck) * ease(dt * 4);
+    r.brake = ctl.brake;
+    r.pizza += ((ctl.pizza || 0) - r.pizza) * ease(dt * 5);
+    r.comp *= Math.exp(-5 * dt);
+    if (Math.abs(ctl.want) > 0.5 && Math.sign(ctl.want) !== r.side) {
+      r.side = Math.sign(ctl.want);
+      // tapping left/right is no turn, a plant every tap windmills the poles
+      if (r.v > 6 && time - r.planted > 1.2) { r.plant = 0.45; r.planted = time; }
+    }
+    r.plant = Math.max(0, r.plant - dt);
+    const floor = floorAt(r.x, r.d), vy = (floor - r.y) / dt;
     for (const o of things) {
       if (o.kind === 'kicker') {
         const lip = o.d + KICK.len;
-        if (!o.got[r.who] && r.prev < lip && r.d >= lip && Math.abs(r.x - o.x) < KICK.w / 2) { r.y = floorAt(r.x, r.prev); launch(r, o); return; }
+        if (!o.got[r.who] && r.prev < lip && r.d >= lip && Math.abs(r.x - o.x) < KICK.w / 2) { launch(r, r.vy, o); return; }
       } else if (o.kind === 'gate') {
         if (!o.got[r.who] && r.prev < o.d && r.d >= o.d && Math.abs(r.x - o.x) < GATE_W) {
           o.got[r.who] = true;
@@ -482,10 +536,14 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
         }
       } else if (r.prev < o.d + o.deep && r.d >= o.d - o.deep && r.x > o.x0 - 0.3 && r.x < o.x1 + 0.3) return crash(r, o);
     }
-    const carve = Math.abs(r.vx) / SIDE, deep = g === GROUND.powder;
-    if (rand() < (0.4 + carve * 2.6) * (deep ? 2.5 : 1) * dt * 30) {
-      const side = r.vx > 0 ? -1 : 1;
-      puffs.emit(r.x + side * 0.2, r.y + 0.08, -r.d + 0.4, side * (1 + carve * 4), (deep ? 2.5 : 1.5) + carve * 2.5, r.v * 0.1, rand);
+    if (r.vy - (G + ABSORB) * dt > vy) return launch(r, r.vy, null);
+    r.comp = Math.min(0.5, r.comp + Math.max(0, vy - r.vy) * 0.01);
+    r.vy = vy;
+    r.y = floor;
+    const carve = Math.min(1, Math.abs(r.lean) + Math.abs(slip)), deep = g === GROUND.powder;
+    if (dust() < (0.4 + carve * 2.6) * (deep ? 2.5 : 1) * Math.min(1, r.v / 10) * dt * 30) {
+      const side = slip > 0 ? -1 : 1;
+      puffs.emit(r.x + side * 0.2, r.y + 0.08, -r.d + 0.4, side * (1 + carve * 4), (deep ? 2.5 : 1.5) + carve * 2.5, r.v * 0.1, dust);
     }
   }
 
@@ -495,24 +553,30 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
     k.root.position.set(r.x, r.y, -r.d);
     r.shade.position.set(r.x, (r.air ? floorAt(r.x, r.d) : r.y) + 0.02, -r.d);
     if (r.m === null) {
-      const yaw = Math.atan2(r.vx, Math.max(r.v, 1));
-      if (r.air) {
+      // upper body keeps facing the fall line while the skis swing under it
+      const more = { twist: r.h * 0.3, plant: r.plant ? { side: r.side, k: 1 - r.plant / 0.45 } : null, spread: 0, pizza: r.air ? 0 : r.pizza, narrow: r.tuck };
+      if (r.air && !r.air.pop) {
         // turn round the belly, not the ankles
-        k.root.rotation.set(-r.air.flip, -(yaw + r.air.spin), 0);
+        k.root.rotation.set(-r.air.flip, -(r.h + r.air.spin), 0);
         mid.set(0, 0.9, 0).applyEuler(k.root.rotation);
         k.root.position.add(new THREE.Vector3(-mid.x, 0.9 - mid.y, -mid.z));
-        k.pose(0.95, 0, time);
+        // tight on the way up, legs out to meet the snow on the way down
+        const reach = clamp(-r.air.vy / 6, 0, 1);
+        more.spread = 0.3;
+        k.pose(0.85 - 0.45 * reach, 0, time, more);
         return;
       }
-      k.root.rotation.set(0, -yaw, 0);
-      const c = phase === 'go' ? 0.3 + 0.6 * clamp((r.v - V0) / (VMAX - V0), 0, 1) : 0.08;
-      k.pose(c, r.vx / SIDE * 0.5, time);
-      if (phase === 'go') r.track(r.x, r.d, yaw, r.y);
+      const pitch = Math.atan((floorAt(r.x, r.d + 0.6) - floorAt(r.x, r.d - 0.6)) / 1.2);
+      k.root.rotation.set(pitch, -r.h, 0);
+      const c = phase === 'go' ? 0.3 + 0.6 * r.tuck + 0.15 * r.brake + 0.15 * r.pizza + r.comp : 0.08;
+      k.pose(Math.min(1, c), r.lean, time, more);
+      if (phase === 'go' && !r.air) r.track(r.x, r.d, r.h, r.y);
       return;
     }
-    const f = Math.min(1, r.down * 2.5);
-    k.root.rotation.set(-1.45 * f, k.root.rotation.y, r.roll * 0.7 * f);
-    k.root.position.y = r.y + Math.sin(f * Math.PI) * 0.35;
+    // fast crashes cartwheel a turn or two before they lie still
+    const f = Math.min(1, r.down * 2.5 / (1 + r.tumble));
+    k.root.rotation.set(-(1.45 + TURN * r.tumble) * ease(f * 3) / ease(3), k.root.rotation.y, r.roll * 0.7 * f);
+    k.root.position.y = r.y + Math.abs(Math.sin(f * Math.PI * (1 + r.tumble))) * (0.35 + 0.15 * r.tumble);
     k.pose(0.9, 0, time);
   }
 
@@ -534,7 +598,7 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
     shake = Math.max(0, shake - dt);
     const speed = f.m === null && phase === 'go' ? clamp((f.v - V0) / (VMAX - V0), 0, 1) : 0;
     const j = shake * 0.3 + speed * 0.025;
-    cam.position.copy(slope.localToWorld(camPos.clone())).add(new THREE.Vector3((rand() - 0.5) * j, (rand() - 0.5) * j, 0));
+    cam.position.copy(slope.localToWorld(camPos.clone())).add(new THREE.Vector3((dust() - 0.5) * j, (dust() - 0.5) * j, 0));
     cam.lookAt(slope.localToWorld(camLook.clone()));
     const fov = 58 + 14 * speed;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * ease(dt * 3); cam.updateProjectionMatrix(); }
@@ -542,7 +606,6 @@ export function course(s, { rand, fx, target, input, tag, on = () => {} }) {
   }
 
   slope.updateMatrixWorld(true);
-  // placed by hand, camera() would eat rand() and reshuffle the field
   cam.position.copy(slope.localToWorld(camPos.clone()));
   cam.lookAt(slope.localToWorld(camLook.clone()));
   s.run((dt) => {

@@ -18,6 +18,8 @@ DOCKER_SCRIPT=""
 NVIDIA_REPO="https://nvidia.github.io/libnvidia-container"
 NVIDIA_GUIDE_URL="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
 NVIDIA_CONFIG=/etc/nvidia-container-runtime/config.toml
+MELON_SHA256_WINDOWS=5b2b2f3d1cd42b59ec886c5bdc2663edae87a0097a4f4a8f58c0965a99dda416
+MELON_SHA256_LINUX=519f25639cde796a749ea0670daedfa251a45d0217608ac6e12c1bc6aa9e114f
 OS="$(uname -s)"
 NEED_SG=0
 NEED_SUDO=0
@@ -1277,9 +1279,9 @@ fetch_release_asset() {
 # native: MelonLoader 0.7.3 (the one JunBridge.LinuxFix was checked
 # against) loads through LD_PRELOAD, junos-game.sh does that
 install_bridge_mod() {
-    local game="$1" tmp process executable native=0 ml=MelonLoader.x64.zip marker=version.dll
+    local game="$1" tmp process executable native=0 ml=MelonLoader.x64.zip marker=version.dll ml_sha="$MELON_SHA256_WINDOWS"
     if [ -f "$game/My Dystopian Robot Girlfriend.x86_64" ]; then
-        native=1 ml=MelonLoader.Linux.x64.zip marker=MelonLoader.Bootstrap.so
+        native=1 ml=MelonLoader.Linux.x64.zip marker=MelonLoader.Bootstrap.so ml_sha="$MELON_SHA256_LINUX"
     fi
     if [ "$native" = 1 ]; then
         executable="$(readlink -f "$game/My Dystopian Robot Girlfriend.x86_64")"
@@ -1298,8 +1300,14 @@ install_bridge_mod() {
         fi
     fi
     if [ ! -f "$game/$marker" ]; then
-        if ! curl -fsSL -o "$tmp/ml.zip" "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/$ml" \
-            || ! unzip -oq "$tmp/ml.zip" -d "$tmp/tree"; then
+        if ! curl -fsSL -o "$tmp/ml.zip" "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/$ml"; then
+            rm -rf "$tmp"; return 1
+        fi
+        if [ "$(sha256sum "$tmp/ml.zip" | cut -d' ' -f1)" != "$ml_sha" ]; then
+            warn_ "$ml doesn't match the pinned sha256, not unpacking it"
+            rm -rf "$tmp"; return 1
+        fi
+        if ! unzip -oq "$tmp/ml.zip" -d "$tmp/tree"; then
             rm -rf "$tmp"; return 1
         fi
         ok "MelonLoader"

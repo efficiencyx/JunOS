@@ -53,6 +53,7 @@ button.icon-btn {
   border-radius: var(--radius-sm);
 }
 button.icon-btn:hover { color: var(--fg); background: var(--bg-3); }
+button.icon-btn[hidden] { display: none; }
 
 select {
   width: 100%;

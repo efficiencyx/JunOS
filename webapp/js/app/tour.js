@@ -1,17 +1,17 @@
-import { hideFaceBubble, replayFaceBubbleIntro, showFaceBubble } from './face-bubble.js?v=104';
-import { setSidebarOpen } from './sidebar.js?v=163';
+import { hideFaceBubble, replayFaceBubbleIntro, showFaceBubble } from './face-bubble.js?v=106';
+import { setSidebarOpen } from './sidebar.js?v=167';
 import { DEV, JUN } from './tour-lines.js?v=10';
 import { SKIPPED, caption, close, hush, makeRun, unionRect } from '../core/tour-kit.js?v=4';
 import { escapeHtml } from '../core/util.js?v=1';
 import * as Names from '../core/names.js?v=1';
-import * as Prefs from '../core/prefs.js?v=11';
+import * as Prefs from '../core/prefs.js?v=13';
 import * as ui from '../core/ui.js?v=13';
-import * as Actions from '../live2d/actions.js?v=120';
-import * as Live2D from '../live2d/live2d.js?v=94';
+import * as Actions from '../live2d/actions.js?v=122';
+import * as Live2D from '../live2d/live2d.js?v=96';
 import { COLOR_GROUPS } from '../outfit/catalog.js?v=7';
 import { colors } from '../outfit/current.js?v=8';
-import * as Outfit from '../outfit/outfit.js?v=120';
-import * as TTS from '../voice/tts.js?v=157';
+import * as Outfit from '../outfit/outfit.js?v=122';
+import * as TTS from '../voice/tts.js?v=159';
 import { t } from '../core/i18n.js?v=3';
 
 const DONE_KEY = 'tour.done';

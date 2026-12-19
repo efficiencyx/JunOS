@@ -1,10 +1,10 @@
 import * as Auth from './core/auth.js?v=1';
 import { api } from './core/api.js?v=1';
-import * as Prefs from './core/prefs.js?v=11';
-import * as Karaoke from './karaoke/karaoke.js?v=34';
-import * as Live2D from './live2d/live2d.js?v=94';
-import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=7';
+import * as Prefs from './core/prefs.js?v=13';
+import * as Karaoke from './karaoke/karaoke.js?v=36';
+import * as Live2D from './live2d/live2d.js?v=96';
+import * as Outfit from './outfit/outfit.js?v=122';
+import * as Scene from './trip/scene.js?v=8';
 import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
 import { applyI18n, t } from './core/i18n.js?v=3';

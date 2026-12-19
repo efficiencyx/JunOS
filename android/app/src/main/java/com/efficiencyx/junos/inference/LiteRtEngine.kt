@@ -2,6 +2,7 @@ package com.efficiencyx.junos.inference
 
 import android.util.Log
 import com.efficiencyx.junos.setup.ModelStore
+import com.efficiencyx.junos.setup.Tune
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -22,6 +23,7 @@ import com.google.ai.edge.litertlm.tool
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
@@ -29,9 +31,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.ProducerScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
@@ -59,15 +58,15 @@ class LiteRtEngine(
     private val models: ModelStore,
     private val forcedBackend: Backend? = null,
     override val contextTokens: Int = 8192,
-) : InferenceEngine {
+) : TunableEngine {
     override val label = "this phone"
     private val loadMutex = Mutex()
     // one GPU, one job: turns, warm, prime and bench take turns on it
     private val busy = Mutex()
-    private val settling = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow<EngineState>(EngineState.Idle)
     private val _lastStats = MutableStateFlow<JsonObject?>(null)
     @Volatile private var engine: Engine? = null
+    @Volatile private var retired = false
     @Volatile private var backend: Backend = forcedBackend ?: Backend.GPU()
     @Volatile private var stopActive: (() -> Unit)? = null
     private var live: LiveContext? = null
@@ -79,9 +78,10 @@ class LiteRtEngine(
 
     private fun load() {
         if (engine != null) return
+        check(!retired) { "LiteRT engine was switched out" }
         check(models.litertReady()) { "Jun LiteRT model is not installed" }
         _state.value = EngineState.Loading(0f)
-        backend = forcedBackend ?: backendNamed(models.litertBackend)
+        backend = forcedBackend ?: backendFor(models.litertSpec()?.let { models.tune(it) } ?: legacyTune())
         val started = System.nanoTime()
         try {
             // initialize() compiles GPU kernels the first time.
@@ -289,8 +289,7 @@ class LiteRtEngine(
     override fun warm(messages: List<ChatMessage>, tools: List<String>, think: Boolean, temperature: Float) {
         val system = messages.firstOrNull { it.role == "system" }?.content
         val rest = messages.drop(if (system != null) 1 else 0)
-        val live = synchronized(this) { live } ?: return
-        settling.launch { busy.withLock { runCatching { live.settle(system, rest, tools, think, temperature) }.onFailure { Log.w(TAG, "settle failed", it) } } }
+        synchronized(this) { live }?.settle(system, rest, tools, think, temperature)
     }
 
     // first reply then only prefills history + her last turn
@@ -304,58 +303,62 @@ class LiteRtEngine(
 
     // one backend at a time, two engines don't fit in phone RAM. caller loads her again after
     @OptIn(ExperimentalApi::class)
-    suspend fun bench(onBackend: (String) -> Unit): JsonObject = loadMutex.withLock {
+    override suspend fun tune(onStep: (String) -> Unit): JsonObject = loadMutex.withLock {
         cancel()
-        busy.withLock { benchUnloaded(onBackend) }
+        busy.withLock { tuneUnloaded(onStep) }
+    }
+
+    override fun tuned(): Boolean = models.litertSpec()?.let { models.tune(it) } != null || legacyTune() != null
+
+    override fun skipTune() {
+        val spec = models.litertSpec() ?: return
+        models.saveTune(spec, legacyTune() ?: Tune(spec.sha256, "", Tuning.performanceCores(), measured = false))
     }
 
     @OptIn(ExperimentalApi::class)
-    private fun benchUnloaded(onBackend: (String) -> Unit): JsonObject {
+    private fun tuneUnloaded(onStep: (String) -> Unit): JsonObject {
+        val spec = models.litertSpec() ?: error("Jun LiteRT model is not installed")
         unload()
         _state.value = EngineState.Loading(0f)
-        val runs = BENCH_RUNS.map { (name, prefill) ->
-            onBackend("$name@$prefill")
-            "$name@$prefill" to runCatching {
-                benchmark(
+        val runs = mutableListOf<Pair<String, Result<Speed>>>()
+        fun measure(name: String, backend: Backend): Double {
+            onStep(name)
+            val result = runCatching {
+                val info = benchmark(
                     modelPath = models.litertModelFile.absolutePath,
-                    backend = backendNamed(name),
-                    prefillTokens = prefill,
+                    backend = backend,
+                    prefillTokens = BENCH_PREFILL,
                     decodeTokens = BENCH_DECODE,
                     cacheDir = models.litertCacheDir.absolutePath,
-                    maxNumTokens = contextTokens,
                 )
+                check(info.lastPrefillTokensPerSecond > 0 && info.lastDecodeTokensPerSecond > 0) { "no tokens timed" }
+                Speed(info.lastPrefillTokensPerSecond, info.lastDecodeTokensPerSecond)
             }.onFailure { Log.w(TAG, "bench $name failed", it) }
+            runs += name to result
+            return result.getOrNull()?.turnSeconds ?: Double.MAX_VALUE
         }
-        fun turnSeconds(prefillTps: Double, decodeTps: Double) =
-            TYPICAL_PREFILL / prefillTps + TYPICAL_REPLY / decodeTps
-        val timed = runs.mapNotNull { (name, result) ->
-            result.getOrNull()?.takeIf { it.lastPrefillTokensPerSecond > 0 && it.lastDecodeTokensPerSecond > 0 }
-                ?.let { name to turnSeconds(it.lastPrefillTokensPerSecond, it.lastDecodeTokensPerSecond) }
-        }
-        val pick = timed.filter { it.first.endsWith("@$BENCH_PICK_DEPTH") }.minByOrNull { it.second }?.first?.substringBefore('@')
-        if (pick != null && forcedBackend == null) models.litertBackend = pick
-        load()
-        return buildJsonObject {
-            put("picked", pick ?: models.litertBackend)
-            put("typical_prefill_tokens", TYPICAL_PREFILL)
-            put("typical_reply_tokens", TYPICAL_REPLY)
-            putJsonArray("runs") {
-                runs.forEach { (name, result) ->
-                    add(buildJsonObject {
-                        put("backend", name)
-                        result.onSuccess { info ->
-                            put("load_s", info.initTimeInSecond)
-                            put("ttft_s", info.timeToFirstTokenInSecond)
-                            put("prefill_tokens", info.lastPrefillTokenCount)
-                            put("prefill_tps", info.lastPrefillTokensPerSecond)
-                            put("decode_tokens", info.lastDecodeTokenCount)
-                            put("decode_tps", info.lastDecodeTokensPerSecond)
-                            timed.firstOrNull { it.first == name }?.let { put("turn_s", it.second) }
-                        }.onFailure { put("error", it.message ?: it.javaClass.simpleName) }
-                    })
-                }
+        val cores = Tuning.performanceCores()
+        val gpu = measure("gpu", Backend.GPU())
+        val cpu = measure("cpu:$cores", Backend.CPU(cores))
+        check(gpu < Double.MAX_VALUE || cpu < Double.MAX_VALUE) { "both backends failed" }
+        val tune = if (gpu <= cpu) {
+            Tune(spec.sha256, "gpu", cores, measured = true)
+        } else {
+            val maxThreads = Runtime.getRuntime().availableProcessors()
+            val best = Tuning.bestThreads(maxThreads, cores) { n ->
+                if (n == cores) cpu else measure("cpu:$n", Backend.CPU(n))
             }
+            Tune(spec.sha256, "", best, measured = true)
         }
+        if (forcedBackend == null) models.saveTune(spec, tune)
+        load()
+        return tuneReport(tune, runs)
+    }
+    // before the catalog the bench only wrote "gpu"/"cpu" here, keep what it measured
+    private fun legacyTune(): Tune? {
+        val spec = models.litertSpec() ?: return null
+        val picked = models.legacyLitertBackend() ?: return null
+        return Tune(spec.sha256, if (picked == "gpu") "gpu" else "", Tuning.performanceCores(), measured = true)
     }
 
     @Synchronized
@@ -388,10 +391,19 @@ class LiteRtEngine(
         engine = null
     }
 
+    // a closed Conversation isn't promised to call onDone, so the turn may never let go
     override fun close() {
         cancel()
-        unload()
+        runBlocking {
+            val locked = withTimeoutOrNull(CLOSE_WAIT_MS) { busy.lock() } != null
+            try { unload() } finally { if (locked) busy.unlock() }
+        }
         _state.value = EngineState.Idle
+    }
+
+    override fun retire() {
+        retired = true
+        close()
     }
 
     private class TurnClock {
@@ -403,15 +415,17 @@ class LiteRtEngine(
     }
 
     companion object {
-        // ~ one chat turn's tail on a warm cache, and a short reply of hers
         private const val STOP_WAIT_MS = 10_000L
-        private const val TYPICAL_PREFILL = 1024
-        private const val TYPICAL_REPLY = 120
-        private const val BENCH_PICK_DEPTH = 1024
-        private val BENCH_RUNS = listOf("gpu" to BENCH_PICK_DEPTH, "gpu" to 6144, "cpu" to BENCH_PICK_DEPTH)
+        // under android's 5 s ANR, useEngine can land on the main thread
+        private const val CLOSE_WAIT_MS = 3_000L
+        private const val BENCH_PREFILL = 1024
         private const val BENCH_DECODE = 128
 
-        fun backendNamed(name: String): Backend = if (name == "cpu") Backend.CPU() else Backend.GPU()
+        fun backendFor(tune: Tune?): Backend = when {
+            tune == null -> Backend.CPU(Tuning.performanceCores())
+            tune.device == "gpu" -> Backend.GPU()
+            else -> Backend.CPU(tune.threads)
+        }
     }
 }
 

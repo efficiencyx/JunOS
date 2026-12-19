@@ -1,6 +1,3 @@
-name: Setup or support request
-description: Ask for help installing, configuring, or running Jun OS
-title: "[Help]: "
 body:
   - type: markdown
     attributes:
@@ -16,7 +13,7 @@ body:
       options:
         - label: I checked the troubleshooting and configuration documentation.
           required: true
-        - label: I searched existing issues for the same question.
+        - label: I searched existing discussions and issues for the same question.
           required: true
         - label: I removed secrets, private data, and recovered game assets from this request.
           required: true

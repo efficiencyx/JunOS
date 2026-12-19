@@ -2,7 +2,7 @@
 // or Space, and tick() returns a 0-1 score once it's done
 
 import { THREE, mat } from '../trip/three-stage.js?v=5';
-import { SPOTS, lathe, pot } from './kitchen.js?v=6';
+import { SPOTS, lathe, pot } from './kitchen.js?v=7';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -654,6 +654,7 @@ const SHAPES = {
     return [x * r * 1.3, y * r * 1.3 - 0.3, z * 0.6];
   } },
   patty: { color: '#c4655a', r: 0.05, to: (x, y, z) => [x * 1.55, y * 0.35 - 0.6, z * 1.55] },
+  gingerbread: { color: '#b8743a', r: 0.05, to: (x, y, z) => [x * (1.2 + 0.25 * Math.cos(z * 9)), y * 0.22 - 0.75, z * 1.35] },
   gyoza: { color: '#f4e6c4', r: 0.045, to: (x, y, z) => [x * 1.3, Math.max(0, y) * 0.7 * (1 + 0.12 * Math.sin(x * 22)) - 0.7, z * 0.45] },
 };
 

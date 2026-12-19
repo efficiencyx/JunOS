@@ -6,7 +6,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from px import H, W, Layer, mix, save  # noqa: E402
+from px import H, W, Layer, garland, mix, save  # noqa: E402
 
 BRASS = ['#4a3819', '#6b5128', '#9c7b3c', '#e0bb70']
 WOOD = ['#4b3724', '#3c2c1d', '#33251a', '#261b12', '#1d1510']
@@ -176,8 +176,12 @@ def main():
     lamp(back)
     haze = Layer()
     smoke(haze)
+    xmas = Layer()
+    for x0 in (60, 480):
+        garland(xmas, x0, x0 + 420, 14, 24, x0)
     save('cardroom', [
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('haze', haze, {'depth': 'far'}),
     ], {'key': {'x': 50, 'y': 4, 'r': 76}}, {'deck': deck(), 'chips': chips()})
 

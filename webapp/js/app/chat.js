@@ -1,27 +1,28 @@
-import { armFollowup, armIdleAfterReply, cancelActiveIdleNudge, cancelAutoReset, cancelIdleNudge, composerPlaceholder, consolidating, fleeActive, reportActivity, resetIdleNudge, scheduleAutoReset, setCancelActiveIdleNudge, setConsolidating, showConsolidatingBubble, startFleeLock, syncConsolidationStatus } from './consolidation.js?v=163';
+import { armFollowup, armIdleAfterReply, cancelActiveIdleNudge, cancelAutoReset, cancelIdleNudge, composerPlaceholder, consolidating, fleeActive, reportActivity, resetIdleNudge, scheduleAutoReset, setCancelActiveIdleNudge, setConsolidating, showConsolidatingBubble, startFleeLock, syncConsolidationStatus } from './consolidation.js?v=167';
 import { chatInput, messagesEl, modelSelect, reasoningSelect, sendBtn, sendButtonIdleMarkup, sendButtonStopMarkup, thinkChk } from './dom.js?v=77';
-import { announceMobileReply, hideFaceBubble, scheduleFaceBubbleHide, setLatestAssistantReply, showFaceBubble } from './face-bubble.js?v=104';
+import { announceMobileReply, hideFaceBubble, scheduleFaceBubbleHide, setLatestAssistantReply, showFaceBubble } from './face-bubble.js?v=106';
 import { appendDebugReply, appendDebugThinking, beginDebugTurn, logToolStatus, setDebugPrompt } from './logging.js?v=78';
-import { loadMood } from './mood.js?v=95';
-import { refreshSidebar } from './sidebar.js?v=163';
-import { applyActions, makeNameFilter, makeStreamBuffer } from './stream-filters.js?v=123';
+import { loadMood } from './mood.js?v=98';
+import { refreshSidebar } from './sidebar.js?v=167';
+import { applyActions, makeNameFilter, makeStreamBuffer } from './stream-filters.js?v=126';
 import { localTimeString, phoneMode } from '../core/util.js?v=1';
 import * as Names from '../core/names.js?v=1';
 import * as ui from '../core/ui.js?v=13';
 import { apiJson } from '../core/api.js?v=1';
 import * as ChatAPI from '../core/chat-api.js?v=9';
-import * as Mods from '../mods/mods.js?v=121';
-import * as Outfit from '../outfit/outfit.js?v=120';
-import * as Cards from './cards.js?v=54';
+import * as Mods from '../mods/mods.js?v=123';
+import * as Outfit from '../outfit/outfit.js?v=122';
+import * as Cards from './cards.js?v=57';
 import * as Achievements from '../achievements/achievements.js?v=11';
 import * as History from './history.js?v=2';
-import * as TTS from '../voice/tts.js?v=157';
-import * as Voice from '../voice/voice.js?v=158';
-import * as VoiceMode from '../voice/voicemode.js?v=105';
+import * as TTS from '../voice/tts.js?v=159';
+import * as Voice from '../voice/voice.js?v=160';
+import * as VoiceMode from '../voice/voicemode.js?v=107';
 import { DevHud, abortFn, currentConversationId, messages, setAbortFn, setRenderVoiceDraft, setStopActiveStream, stopActiveStream } from './session.js?v=1';
-import { appendMsg, followLatest, renderMarkdown, updateEmptyState } from './messages.js?v=33';
+import { appendMsg, followLatest, renderMarkdown, updateEmptyState } from './messages.js?v=35';
 import { setComposerText } from './composer.js?v=3';
 import { t } from '../core/i18n.js?v=3';
+import { holidayFields, holidayOuting } from '../core/holiday.js?v=1';
 
 const THUMBS_UP_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
 const THUMBS_DOWN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
@@ -211,7 +212,7 @@ export function sendAudioFromVoice(b64, onUnsupported) {
 // guillotine her mid-sentence. the 1.5s floor is for TTS off, so
 // the line is at least readable before it's gone.
 function leaveFor(where) {
-  const href = ['karaoke', 'date', 'watch', 'arcade', 'ski', 'cook'].includes(where) ? where + '.html' : 'wardrobe.html';
+  const href = ['karaoke', 'date', 'watch', 'arcade', 'ski', 'cook', holidayOuting()].includes(where) ? where + '.html' : 'wardrobe.html';
   const t0 = Date.now();
   const tick = () => {
     if (TTS.isSpeaking() || Date.now() - t0 < 1500) return setTimeout(tick, 250);
@@ -254,7 +255,7 @@ export function runChat({ idle, cue = '', ephemeral, audio, voice, invite = '', 
       draft.insertBefore(thinkEl, body);
     }
     thinking += chunk;
-    thinkBody.textContent = thinking;
+    thinkBody.textContent = Names.apply(thinking);
     followLatest();
   }
   let thinkSettled = false;
@@ -385,7 +386,7 @@ export function runChat({ idle, cue = '', ephemeral, audio, voice, invite = '', 
       outfit_context: Outfit.describe(),
       mod_items: Mods.itemNames(),
       conversation_id: currentConversationId,
-      idle: !!idle, cue, interrupted: TTS.takeCutOff(), ephemeral: !!ephemeral, client_time: localTimeString(),
+      idle: !!idle, cue, interrupted: TTS.takeCutOff(), ephemeral: !!ephemeral, client_time: localTimeString(), ...holidayFields(),
       audio, voice: !!voice, invite, regenerate, tts: TTS.isEnabled(),
       hear_all: !!Voice.hearAll() },
     {

@@ -19,7 +19,7 @@ function ach_catalog(): array {
 
 // the only stats the browser may bump itself. the blackjack table
 // and the three minigames run client side, nobody else to ask
-const ACH_CLIENT_STATS = ['bj_won', 'bj_lost', 'bj_natural', 'bj_bust', 'claw_prizes', 'ski_wins', 'cook_perfect'];
+const ACH_CLIENT_STATS = ['bj_won', 'bj_lost', 'bj_natural', 'bj_bust', 'claw_prizes', 'ski_wins', 'cook_perfect', 'market_skate'];
 
 function ach_upsert(int $userId, string $stat, int $value, string $merge): void {
     try {

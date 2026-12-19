@@ -15,6 +15,11 @@
    "depth": "mid"
   },
   {
+   "src": "xmas.png?v=96dbeabe",
+   "depth": "mid",
+   "holiday": "xmas"
+  },
+  {
    "src": "cone.png?v=4414ee94",
    "depth": "mid",
    "class": "cone",

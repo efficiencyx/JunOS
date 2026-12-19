@@ -14,6 +14,7 @@ require_once __DIR__ . '/journal.php';
 require_once __DIR__ . '/consolidation/state.php';
 require_once __DIR__ . '/crypto.php';
 require_once __DIR__ . '/trips.php';
+require_once __DIR__ . '/holidays.php';
 require_once __DIR__ . '/difficulty.php';
 require_once __DIR__ . '/relationship.php';
 require_once __DIR__ . '/achievements.php';

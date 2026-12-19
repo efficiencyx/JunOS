@@ -314,6 +314,7 @@ html, body {
 
 html[data-age-gated] #bootOverlay,
 html[data-age-gated] #authScreen,
+html[data-age-gated] #authNotice,
 html[data-age-gated] #app { visibility: hidden; }
 
 html[data-pre-auth] #app { visibility: hidden; }
@@ -326,7 +327,7 @@ html[data-pre-auth] #app { visibility: hidden; }
    only covers the gap. */
 .settings-drawer { display: none; }
 
-#ageGate {
+#ageGate, #authNotice {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -336,7 +337,7 @@ html[data-pre-auth] #app { visibility: hidden; }
   background:
     radial-gradient(1200px 800px at 50% 40%, #161b27 0%, var(--bg) 60%, #07080c 100%);
 }
-#ageGate[hidden] { display: none; }
+#ageGate[hidden], #authNotice[hidden] { display: none; }
 
 .age-gate-panel {
   display: flex;
@@ -370,7 +371,7 @@ html[data-pre-auth] #app { visibility: hidden; }
   line-height: 1.6;
 }
 
-#ageGate p { margin: 0; }
+#ageGate p, #authNotice p { margin: 0; }
 .age-gate-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--term-fg); }
 .age-gate-ai {
   padding: 9px 11px;

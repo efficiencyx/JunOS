@@ -1585,10 +1585,10 @@ function Set-ManagerExe([string]$source, [string]$exe) {
 # release, so take the one from the release this checkout is on.
 # on main (or any branch) the newest release's one is fine, it
 # only drives start.ps1, install.ps1 and uninstall.ps1 next to it.
-# checked against SHA256SUMS from the same release, which is
-# immutable once published. returns the exe, or $null when
-# there's none to get (releases before it, forks, offline) and
-# the shortcut starts her from a console instead.
+# checked against SHA256SUMS from the same release, so it catches
+# a broken download, not a tampered release. returns the exe, or
+# $null when there's none to get (releases before it, forks,
+# offline) and the shortcut starts her from a console instead.
 function Install-Manager {
     $exe = Join-Path (Get-Location).ProviderPath 'JunOS.exe'
     $slug = Get-GitHubSlug $repo
@@ -1880,6 +1880,9 @@ function Install-BridgeMod([string]$gameDir) {
         $zip = Join-Path $env:TEMP ('melonloader-' + [guid]::NewGuid().ToString('N') + '.zip')
         try {
             Invoke-WebRequest -Uri 'https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/MelonLoader.x64.zip' -OutFile $zip -UseBasicParsing
+            if (-not (Test-Sha256 $zip '5b2b2f3d1cd42b59ec886c5bdc2663edae87a0097a4f4a8f58c0965a99dda416')) {
+                throw "MelonLoader.x64.zip doesn't match the pinned sha256, not unpacking it"
+            }
             Expand-Archive -LiteralPath $zip -DestinationPath $gameDir -Force
         } finally {
             Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue

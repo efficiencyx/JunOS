@@ -1,13 +1,13 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as Mods from '../mods/mods.js?v=121';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as Mods from '../mods/mods.js?v=123';
 import { ALWAYS_HIDDEN, COLOR_GROUPS, ITEMS, VARIANTS, VARIANT_OWNER } from './catalog.js?v=7';
-import { applyGlassesTexture, applyStockingTexture, cancelStockingTexture, stockingColorMode } from './composite.js?v=50';
+import { applyGlassesTexture, applyStockingTexture, cancelStockingTexture, stockingColorMode } from './composite.js?v=52';
 import { colors, state, variantState } from './current.js?v=8';
 import { hexToRgb01, normalizeHex } from './colors.js?v=1';
-import { queueWardrobe, saveColors, textureAvailable } from './sync.js?v=50';
-import { snapshot } from './chat-tools.js?v=50';
+import { queueWardrobe, saveColors, textureAvailable } from './sync.js?v=52';
+import { snapshot } from './chat-tools.js?v=52';
 import { hooks } from './hooks.js?v=1';
-import { applyDecals, forgetTints } from './decals.js?v=27';
+import { applyDecals, decalOwns, forgetTints } from './decals.js?v=29';
 
 export const itemPatterns = (it) => it.colorPatterns || it.visibilityPatterns || [];
 
@@ -133,6 +133,7 @@ export function applyVariants(onlyKey) {
       for (const d of v.drawables) {
         // a mod bake holds the drawable and puts the style under itself
         if (Mods.owns(d)) { remod = true; continue; }
+        if (decalOwns(d)) continue;
         const texture = opt.textures ? opt.textures[d] || null : null;
         map[d] = texture && textureAvailable(texture) ? texture : null;
       }

@@ -1,7 +1,7 @@
 import * as ui from '../core/ui.js?v=13';
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as TTS from './tts.js?v=157';
-import * as Voice from './voice.js?v=158';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as TTS from './tts.js?v=159';
+import * as Voice from './voice.js?v=160';
 import { t } from '../core/i18n.js?v=3';
 
 let active = false;

@@ -1,4 +1,4 @@
-import * as Prefs from '../core/prefs.js?v=11';
+import * as Prefs from '../core/prefs.js?v=13';
 import * as Auth from '../core/auth.js?v=1';
 import { t } from '../core/i18n.js?v=3';
 
@@ -18,7 +18,55 @@ export function showAuthScreen() {
     bo.setAttribute('data-ready', '1');
     bo.setAttribute('aria-hidden', 'true');
   }
+  showLoginNotice();
   revealRegKeyField();
+}
+
+const OS_NAMES = { mac: 'macOS', windows: 'Windows', linux: 'Linux' };
+const NOTICE_SEEN = 'auth.notice.v1';
+
+// it dresses up as the OS terminal and people DO type their real windows password
+function showLoginNotice() {
+  const box = document.getElementById('authNotice');
+  if (!box) return;
+  try { if (localStorage.getItem(NOTICE_SEEN) === '1') return; } catch (e) { return; }
+  const os = OS_NAMES[box.querySelector('.auth-term')?.dataset.os] || OS_NAMES.linux;
+  document.getElementById('authNoticeTitle').textContent = t('auth.notice.title', 'Not your {os} login', { os });
+  document.getElementById('authNoticeBody').textContent = t('auth.notice.body', 'This screen only looks like {os}. The account you make here lives on this JunOS install and nowhere else, so pick any email and password. Never your real {os} one.', { os });
+  box.hidden = false;
+  const ok = document.getElementById('authNoticeOk');
+  ok.focus();
+  ok.addEventListener('click', () => {
+    try { localStorage.setItem(NOTICE_SEEN, '1'); } catch (e) {}
+    box.hidden = true;
+    document.getElementById('loginEmail')?.focus();
+  }, { once: true });
+}
+
+const START_WAIT_MS = 90000;
+const notUpYet = (r) => r.status === 502 || r.status === 503 || r.status === 504;
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function serverUp() {
+  try { return !notUpYet(await fetch('/api/auth.php?action=signup_info', { credentials: 'same-origin' })); }
+  catch (e) { return false; }
+}
+
+// first run restarts the stack, ~a minute of 502s or nothing.
+// polls a cheap GET, retrying the login itself eats its rate limit
+async function whenUp(call, errorId) {
+  try {
+    const r = await call();
+    if (!notUpYet(r)) return r;
+  } catch (e) {}
+  setAuthError(errorId, t('auth.starting', 'Still starting up, hang on...'));
+  const until = Date.now() + START_WAIT_MS;
+  while (!(await serverUp())) {
+    if (Date.now() > until) throw new Error('server never came up');
+    await sleep(2000);
+  }
+  setAuthError(errorId, '');
+  return call();
 }
 
 // a server with no key set never mentions one, so the field only
@@ -29,7 +77,7 @@ async function revealRegKeyField() {
   const field = document.getElementById('signupRegKeyField');
   if (!field) return;
   try {
-    const r = await fetch('/api/auth.php?action=signup_info', { credentials: 'same-origin' });
+    const r = await whenUp(() => fetch('/api/auth.php?action=signup_info', { credentials: 'same-origin' }), 'loginError');
     if (!r.ok) return;
     const info = await r.json();
     if (info && info.registration_key_required) field.hidden = false;
@@ -110,7 +158,7 @@ if (authFormRecover) {
     const btn = document.getElementById('recoverBtn');
     btn.disabled = true;
     try {
-      const r = await Auth.recover(email, code, password);
+      const r = await whenUp(() => Auth.recover(email, code, password), 'recoverError');
       if (r.ok) { location.reload(); return; }
       const j = await r.json().catch(() => ({}));
       const msgs = { invalid_recovery_code: t('auth.err.codeMismatch', 'That email and recovery code do not match.'), password_too_short: t('auth.err.short', 'Password must be at least 8 characters.'), rate_limit_exceeded: t('auth.err.rateHour', 'Too many attempts - try again in an hour.') };
@@ -130,7 +178,7 @@ if (authFormLogin) {
     const btn = document.getElementById('loginBtn');
     btn.disabled = true;
     try {
-      const r = await Auth.login(email, password);
+      const r = await whenUp(() => Auth.login(email, password), 'loginError');
       const j = await r.json().catch(() => ({}));
       if (r.ok) { j.recovery_code ? showRecoveryCode(j.recovery_code) : location.reload(); return; }
       const msgs = { invalid_credentials: t('auth.err.credentials', 'Wrong email or password.'), rate_limit_exceeded: t('auth.err.rateMinute', 'Too many attempts - wait a minute.'), data_key_unavailable: t('auth.err.dataKey', 'Your data key would not open. Use your recovery code.') };
@@ -154,9 +202,9 @@ if (authFormSignup) {
     const btn = document.getElementById('signupBtn');
     btn.disabled = true;
     try {
-      const r = await Auth.signup(email, password, adultConsent, regKey);
+      const r = await whenUp(() => Auth.signup(email, password, adultConsent, regKey), 'signupError');
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { showRecoveryCode(j.recovery_code); return; }
+      if (r.ok) { Prefs.clearLocal({ keep: ['ui.lang'] }); showRecoveryCode(j.recovery_code); return; }
       const msgs = { email_taken: t('auth.err.taken', 'That email is already registered.'), invalid_email: t('auth.err.email', 'Invalid email address.'), password_too_short: t('auth.err.short', 'Password must be at least 8 characters.'), adult_consent_required: t('auth.err.adult', 'You must confirm you are 18 or older.'), registration_closed: t('auth.err.closed', 'Sign-ups on this server need a registration key.'), invalid_registration_key: t('auth.err.regKey', 'Wrong registration key.'), rate_limit_exceeded: t('auth.err.rateMinute', 'Too many attempts - wait a minute.') };
       if (j.error === 'registration_closed') {
         const field = document.getElementById('signupRegKeyField');
@@ -171,7 +219,6 @@ if (authFormSignup) {
 if (signOutBtn) {
   signOutBtn.addEventListener('click', async () => {
     Prefs.clearLocal();
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith('draft.')) localStorage.removeItem(k); } catch (e) {}
     await Auth.logout();
     location.reload();
   });

@@ -3,6 +3,7 @@
 // is y 0, the wall is z -0.6
 
 import { THREE, mat, outline, roundedBox, canvasTex, blob } from '../trip/three-stage.js?v=5';
+import { dress } from '../holiday/decor3d.js?v=1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => 1 - Math.exp(-k);
@@ -303,6 +304,32 @@ export function dish(key, rand, bare) {
     }
     for (let i = 0; i < 30; i++) add(new THREE.BoxGeometry(0.004, 0.001, 0.004), '#3e7a3a', (rand() - 0.5) * 0.17, 0.047, (rand() - 0.5) * 0.17);
     for (let i = 0; i < 10; i++) add(new THREE.BoxGeometry(0.014, 0.001, 0.01), '#e8b8a0', (rand() - 0.5) * 0.1, 0.05, (rand() - 0.5) * 0.1).rotation.set(rand(), rand() * 3, rand());
+  } else if (key === 'gingerbread') {
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1, x = Math.cos(a) * 0.06, z = Math.sin(a) * 0.06;
+      const body = add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 24), '#b8743a', x, 0.026, z);
+      body.scale.z = 1.35;
+      add(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 20), '#b8743a', x, 0.026, z - 0.052);
+      for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.004, 8, 6), '#3a1c0c', x + s * 0.008, 0.034, z - 0.056);
+      if (!bare) add(new THREE.TorusGeometry(0.03, 0.0025, 6, 28), '#fbfaf4', x, 0.033, z).rotation.x = Math.PI / 2;
+    }
+  } else if (key === 'roast') {
+    const bird = add(new THREE.SphereGeometry(0.07, 32, 20), '#c07a3a', 0, 0.06, 0);
+    bird.scale.set(1.25, 0.75, 1);
+    for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.018, 0.05, 4, 10), '#a8602a', s * 0.05, 0.05, 0.07).rotation.set(1.2, 0, s * 0.4);
+    for (let i = 0; i < 8; i++) add(new THREE.CylinderGeometry(0.008, 0.006, 0.03, 8), '#f0821e', Math.cos(i * 0.8) * 0.12, 0.026, Math.sin(i * 0.8) * 0.11).rotation.set(Math.PI / 2, 0, i);
+    if (!bare) add(new THREE.SphereGeometry(0.071, 32, 20, 0, Math.PI * 2, 0, 1.1), '#8a3a10', 0, 0.062, 0, { transparent: true, opacity: 0.55 }).scale.set(1.25, 0.75, 1);
+  } else if (key === 'yulelog') {
+    const log = add(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 28), '#4a2414', 0, 0.065, 0);
+    log.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) {
+      const end = add(new THREE.CircleGeometry(0.044, 28), '#e9c48a', s * 0.101, 0.065, 0, { side: THREE.DoubleSide });
+      end.rotation.y = Math.PI / 2;
+      add(new THREE.TorusGeometry(0.022, 0.006, 6, 24), '#3a1c0c', s * 0.102, 0.065, 0).rotation.y = Math.PI / 2;
+    }
+    if (!bare) for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.004, 0.003, 0.09), '#2a1008', -0.08 + i * 0.027, 0.11, 0).rotation.x = 0.2 * (i % 2 ? 1 : -1);
+    for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.008, 10, 8), '#c81e2a', -0.02 + i * 0.012, 0.115, 0.02 + (i % 2) * 0.01);
+    for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.014, 10, 6), '#2e6a2a', s * 0.02 - 0.005, 0.112, 0.012).scale.set(1.6, 0.3, 0.7);
   }
   return g;
 }
@@ -423,6 +450,7 @@ export function kitchen(s, rand) {
     leaf.rotation.set(Math.sin(i) * 0.6, i * 2.4, Math.cos(i) * 0.5);
   }
   plant.position.set(-1.75, 0, -0.38);
+  dress('cook', world);
   world.add(plant);
 
   add(new THREE.BoxGeometry(1.15, 0.012, 0.6), mat('#121316', {  }), 0.95, 0.006, -0.1);

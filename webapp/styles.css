@@ -6,7 +6,7 @@
    @import keeps their sheets in the same order without repeating
    the list in every caller. */
 
-@import url("css/base.css?v=1");
+@import url("css/base.css?v=2");
 @import url("css/shell.css?v=2");
 @import url("css/sidebar.css?v=3");
 @import url("css/chat.css?v=10");

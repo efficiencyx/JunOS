@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from make_diners import arch, city  # noqa: E402
-from px import OUT, H, W, Layer, hexc, mix, png, save  # noqa: E402
+from px import OUT, H, W, Layer, garland, hexc, mix, png, save, snow_sill  # noqa: E402
 
 WALL = ['#5c5068', '#4e4458', '#40384b', '#322b3b']
 VELVET = ['#26101f', '#3c1531', '#5a2549', '#743a63', '#8e4f7b']
@@ -288,11 +288,15 @@ def main():
     x, y, w, h = WIN
     sil, lit = city([(x, 290, 34, 0), (x + 40, 240, 26, 0), (x + 70, 300, 40, 0), (x + 116, 220, 30, 0), (x + 150, 270, 30, 0)],
                     [(x + 10, 300), (x + 48, 252), (x + 52, 280), (x + 124, 236), (x + 128, 270), (x + 84, 316)], y + h)
+    xmas = Layer()
+    garland(xmas, x - 14, x + w + 14, y - 16, 22, 1)
+    snow_sill(xmas, x - 14, y + h + 8, w + 28)
     save('boutique', [
         ('sky', None, {'depth': 'far', 'window': list(WIN)}),
         ('city', sil, {'depth': 'far', 'tint': 'city'}),
         ('lights', lit, {'depth': 'far', 'opacity': 'lit'}),
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('spill', spill, {'depth': 'mid', 'tint': 'horizon', 'opacity': 'day'}),
         ('rail', near, {'depth': 'near'}),
     ], {'key': {'x': 17, 'y': -4, 'r': 96}, 'focus': [50, 50]})

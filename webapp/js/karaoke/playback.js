@@ -1,7 +1,7 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
-import { $, active, hooks } from './karaoke.js?v=34';
-import { mode, setStatus, track } from './setup.js?v=27';
-import { startRecording, stopRecording } from './recorder.js?v=27';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import { $, active, hooks } from './karaoke.js?v=36';
+import { mode, setStatus, track } from './setup.js?v=29';
+import { startRecording, stopRecording } from './recorder.js?v=29';
 import { clamp } from '../core/util.js?v=1';
 import { t } from '../core/i18n.js?v=3';
 

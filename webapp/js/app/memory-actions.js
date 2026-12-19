@@ -44,7 +44,7 @@ export function renderNoteActions(node, body, { isAdmin, reload }) {
     const input = document.createElement('textarea');
     input.rows = 3;
     input.maxLength = journal ? 1600 : 800;
-    input.value = node.text;
+    input.value = Names.apply(node.text);
     input.setAttribute('aria-label', journal ? t('memory.editJournal', 'Edit this journal entry') : t('memory.edit', 'Edit this memory'));
     const save = button(t('common.save', 'Save'), 'secondary');
     const del = button(t('common.delete', 'Delete'), 'secondary danger');
@@ -53,7 +53,7 @@ export function renderNoteActions(node, body, { isAdmin, reload }) {
     row.append(save, del);
     box.append(input, row);
     save.addEventListener('click', async () => {
-      const memory = input.value.trim();
+      const memory = Names.canonicalize(input.value.trim());
       if (!memory || memory === node.text) return;
       const r = await sendJson('PUT', 'api/memory.php', { ...target, memory }).catch(() => null);
       if (!r || !r.ok) { ui.toast(t('memory.notSaved', 'Memory not saved.'), 'error'); return; }

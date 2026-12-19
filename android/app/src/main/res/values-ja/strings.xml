@@ -30,7 +30,7 @@
     <string name="setup_mode_api_paired">%1$s、%2$s。チャットはこのスマホの外に送られます。</string>
     <string name="setup_mode_api_detail">OpenAI 互換サーバー、OpenAI、または ChatGPT のプラン。チャットはこのスマホの外に送られます。</string>
     <string name="setup_pause_download">ダウンロードを一時停止</string>
-    <string name="setup_download_model">Jun のモデルをダウンロード</string>
+    <string name="setup_download_model">このモデルをダウンロード</string>
     <string name="setup_download_paused">ダウンロードを一時停止しました。進行状況は保存されています。</string>
     <string name="setup_back_to_colab">Colab に戻る</string>
     <string name="setup_start_colab">Colab セッションを開始</string>
@@ -46,7 +46,16 @@
     <string name="setup_api_other">別のキーやプロバイダを使う</string>
     <string name="setup_failed">セットアップに失敗しました</string>
     <string name="setup_retry">もう一度</string>
-    <string name="setup_ram_warning">注意：RAM が 8 GB クラス未満だと、応答が遅くなったりモデルが止まったりすることがあります。</string>
+    <string name="setup_ram_warning">このモデルはこのスマホより多くの RAM が必要です。遅くなったり止まったりするかも。小さい方なら入ります。</string>
+    <string name="setup_model_installed">このスマホにあり</string>
+    <string name="setup_model_download">未ダウンロード</string>
+    <string name="setup_model_recommended">このスマホに一番合う</string>
+    <string name="setup_tune_title">速度テスト</string>
+    <string name="setup_tune_detail">モデルごとに一度がおすすめ。スマホの CPU と GPU で彼女を計測して、速い方の設定を残します。数分かかります。スキップすると CPU のままです。</string>
+    <string name="setup_tune_run">速度テストを実行</string>
+    <string name="setup_tune_skip">スキップ</string>
+    <string name="setup_tune_running">%1$s を計測中…</string>
+    <string name="setup_litert_fallback">このスマホでは LiteRT が動きません（%1$s）。E2B の llama.cpp 版をダウンロードして、もう一度始めてください。</string>
     <string name="setup_free_storage">空きストレージ</string>
     <string name="setup_api_compat_detail">自分のサーバー、または借りたサーバー。アドレス、キー、モデルを入力します。</string>
     <string name="setup_api_openai">OpenAI API</string>
@@ -106,7 +115,7 @@
     <string name="err_not_pairing_code">Jun OS のペアリングコードではありません。</string>
     <string name="err_api_missing">キーとモデル名を貼り付けてください。</string>
     <string name="err_model_name">先にモデル名を入力してください。</string>
-    <string name="err_model_storage">モデルには 5 GB 以上の空き容量が必要です。</string>
+    <string name="err_model_storage">このモデルには約 %1$.1f GB の空き容量が必要です。</string>
     <string name="err_model_download">モデルのダウンロードに失敗しました</string>
     <string name="err_voice_download">音声のダウンロードに失敗しました</string>
     <string name="err_recovery">アセットの復元に失敗しました</string>

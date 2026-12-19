@@ -149,8 +149,10 @@ private fun JunRoot(viewModel: MainViewModel) {
                 SetupScreen(
                     state = state,
                     onConsent = viewModel::acceptConsent,
+                    onChooseModel = viewModel::chooseModel,
                     onDownloadModel = viewModel::downloadModel,
                     onPauseModel = viewModel::pauseModelDownload,
+                    onTune = viewModel::answerTune,
                     onSelectZip = { zipPicker.launch(arrayOf("application/zip", "application/octet-stream")) },
                     onDownloadVoice = viewModel::downloadVoice,
                     onSkipVoice = viewModel::skipVoice,

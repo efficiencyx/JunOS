@@ -40,8 +40,10 @@ import com.efficiencyx.junos.pairing.SessionMode
 fun SetupScreen(
     state: SetupState,
     onConsent: () -> Unit,
+    onChooseModel: (String) -> Unit,
     onDownloadModel: () -> Unit,
     onPauseModel: () -> Unit,
+    onTune: (Boolean) -> Unit,
     onSelectZip: () -> Unit,
     onDownloadVoice: () -> Unit,
     onSkipVoice: () -> Unit,
@@ -70,6 +72,20 @@ fun SetupScreen(
 
         when (state.phase) {
             SetupPhase.CHECKING, SetupPhase.STARTING -> CircularProgressIndicator()
+            SetupPhase.TUNE -> {
+                val step = state.tuneStep
+                if (step != null) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.setup_tune_running, step.uppercase()), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(stringResource(R.string.setup_tune_detail), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(20.dp))
+                    Button(onClick = { onTune(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_tune_run)) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { onTune(false) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_tune_skip)) }
+                }
+            }
             SetupPhase.CONSENT -> {
                 Text(stringResource(R.string.setup_consent_body), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(20.dp))
@@ -126,9 +142,13 @@ fun SetupScreen(
                     Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(20.dp))
+                if (state.mode == SessionMode.LOCAL) {
+                    state.models.forEach { ModelRow(it, it.spec.id == state.chosenModel, onChooseModel) }
+                    Spacer(Modifier.height(12.dp))
+                }
                 val paired = state.pairing(state.mode)
                 when {
-                    state.mode == SessionMode.LOCAL && !state.modelReady -> {
+                    state.mode == SessionMode.LOCAL && state.chosen?.installed != true -> {
                         if (state.modelProgress.total > 0) {
                             LinearProgressIndicator(progress = { state.modelProgress.fraction }, modifier = Modifier.fillMaxWidth())
                             Text(formatProgress(state.modelProgress), style = MaterialTheme.typography.bodySmall)
@@ -194,7 +214,7 @@ fun SetupScreen(
                 Text("RAM", style = MaterialTheme.typography.bodySmall)
                 Text(formatBytes(device.totalRamBytes), style = MaterialTheme.typography.bodySmall)
             }
-            if (!device.hasRequiredRam) {
+            if (state.chosen?.spec?.fitsIn(device.totalRamBytes) == false) {
                 Text(
                     stringResource(R.string.setup_ram_warning),
                     style = MaterialTheme.typography.bodySmall,
@@ -316,6 +336,28 @@ private fun ModeOption(
         RadioButton(selected = selected, onClick = null)
         Column(Modifier.padding(start = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ModelRow(option: ModelOption, selected: Boolean, onChoose: (String) -> Unit) {
+    val spec = option.spec
+    val detail = listOfNotNull(
+        formatBytes(spec.size),
+        stringResource(if (option.installed) R.string.setup_model_installed else R.string.setup_model_download),
+        if (option.recommended) stringResource(R.string.setup_model_recommended) else null,
+    ).joinToString(" · ")
+    Row(
+        Modifier.fillMaxWidth()
+            .selectable(selected = selected, onClick = { onChoose(spec.id) }, role = Role.RadioButton)
+            .padding(start = 36.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(spec.displayName, style = MaterialTheme.typography.bodyMedium)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

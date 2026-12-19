@@ -1,13 +1,13 @@
 import { renderVoiceDraft, stopActiveStream } from './session.js?v=1';
-import { sendAudioFromVoice, sendFromVoice } from './chat.js?v=90';
+import { sendAudioFromVoice, sendFromVoice } from './chat.js?v=94';
 import { voiceBargeChk, voiceChk, voiceHearAllChk, voiceSilenceInput, voiceState } from './dom.js?v=77';
-import { hideFaceBubble } from './face-bubble.js?v=104';
+import { hideFaceBubble } from './face-bubble.js?v=106';
 import { logAction } from './logging.js?v=78';
-import { syncVoiceDeps, updateVoiceSilenceLabel } from './settings.js?v=167';
-import * as Prefs from '../core/prefs.js?v=11';
+import { syncVoiceDeps, updateVoiceSilenceLabel } from './settings.js?v=171';
+import * as Prefs from '../core/prefs.js?v=13';
 import * as ui from '../core/ui.js?v=13';
-import * as Voice from '../voice/voice.js?v=158';
-import * as VoiceMode from '../voice/voicemode.js?v=105';
+import * as Voice from '../voice/voice.js?v=160';
+import * as VoiceMode from '../voice/voicemode.js?v=107';
 import { t } from '../core/i18n.js?v=3';
 
 const VOICE_STATE_LABELS = {

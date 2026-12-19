@@ -1,4 +1,5 @@
 import { locale, t } from '../core/i18n.js?v=3';
+import * as Names from '../core/names.js?v=1';
 var wrap;
 var canvas;
 var ctx;
@@ -203,7 +204,7 @@ export function setData(nextData) {
       source: note.source || null,
       revisions: Array.isArray(note.revisions) ? note.revisions : [],
       links: Array.isArray(note.links) ? note.links : [],
-      label: note.text || t('memory.numbered', 'Memory {n}', { n: index + 1 }),
+      label: Names.apply(note.text) || t('memory.numbered', 'Memory {n}', { n: index + 1 }),
       r: 3.5,
       color: nodeColor(category, 70),
       x: position.x,
@@ -286,7 +287,7 @@ function updateA11y(slugs, notes, journalEntries) {
     var list = document.createElement('ul');
     notes.filter(function (note) { return (note.category || 'general') === slug; }).forEach(function (note) {
       var noteItem = document.createElement('li');
-      noteItem.textContent = note.text || '';
+      noteItem.textContent = Names.apply(note.text || '');
       list.appendChild(noteItem);
     });
     item.appendChild(list);
@@ -297,7 +298,7 @@ function updateA11y(slugs, notes, journalEntries) {
   var journalList = document.createElement('ul');
   journalEntries.forEach(function (entry) {
     var entryItem = document.createElement('li');
-    entryItem.textContent = entry.date + ': ' + entry.text;
+    entryItem.textContent = entry.date + ': ' + Names.apply(entry.text);
     journalList.appendChild(entryItem);
   });
   journalItem.appendChild(journalList);
@@ -645,7 +646,7 @@ function appendOrigin(node) {
   node.revisions.slice().reverse().forEach(function (rev) {
     var item = document.createElement('div');
     var was = document.createElement('p');
-    was.textContent = rev.text;
+    was.textContent = Names.apply(rev.text);
     item.appendChild(was);
     item.appendChild(sourceLine(rev, rev.kind === 'pass' ? t('memory.untilPass', 'Until {date}, changed by her memory pass', { date: formatDate(rev.at) })
       : rev.kind === 'request' ? t('memory.untilRequest', 'Until {date}, changed when you asked her', { date: formatDate(rev.at) })
@@ -669,7 +670,7 @@ function appendMemoryList(items, emptyText) {
   var list = document.createElement('ul');
   items.forEach(function (text) {
     var item = document.createElement('li');
-    item.textContent = text;
+    item.textContent = Names.apply(text);
     list.appendChild(item);
   });
   readerBody.appendChild(list);
@@ -683,7 +684,7 @@ function openReader(node) {
     readerTitle.textContent = t('memory.saved', 'Saved memory');
     readerBody.replaceChildren();
     var text = document.createElement('p');
-    text.textContent = node.text;
+    text.textContent = Names.apply(node.text);
     readerBody.appendChild(text);
     appendOrigin(node);
     if (noteActions) noteActions(node, readerBody);

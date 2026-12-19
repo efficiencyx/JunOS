@@ -8,22 +8,20 @@ data class DeviceStatus(
     val totalRamBytes: Long,
     val freeStorageBytes: Long,
 ) {
-    val hasRequiredRam: Boolean
-        get() = totalRamBytes >= MIN_REPORTED_RAM
-
     val supported: Boolean
         get() = supportedAbi
 
-    val roomForModel: Boolean
-        get() = freeStorageBytes >= MIN_FREE_STORAGE
+    // the file plus room for the GPU kernel cache LiteRT writes next to it
+    fun roomFor(spec: ModelSpec): Boolean = freeStorageBytes >= spec.size + STORAGE_MARGIN
 
     companion object {
-        const val MIN_REPORTED_RAM = 7L * 1024 * 1024 * 1024
-        const val MIN_FREE_STORAGE = 5L * 1024 * 1024 * 1024
+        private const val STORAGE_MARGIN = 2L * 1024 * 1024 * 1024
     }
 }
 
-enum class SetupPhase { CHECKING, CONSENT, ASSETS, VOICE, PICK, STARTING, ERROR }
+enum class SetupPhase { CHECKING, CONSENT, ASSETS, VOICE, PICK, TUNE, STARTING, ERROR }
+
+data class ModelOption(val spec: ModelSpec, val installed: Boolean, val recommended: Boolean)
 
 data class TransferProgress(
     val bytes: Long = 0,
@@ -55,7 +53,14 @@ data class SetupState(
     // a scanned or pasted code, waiting for a yes
     val offer: Pairing? = null,
     val pickError: String? = null,
+    val models: List<ModelOption> = emptyList(),
+    // the one the Download / Start buttons act on
+    val chosenModel: String? = null,
+    // the run the speed test is on right now, null while it waits for a yes
+    val tuneStep: String? = null,
 ) {
+    val chosen: ModelOption? get() = models.firstOrNull { it.spec.id == chosenModel }
+
     fun pairing(mode: SessionMode): Pairing? = when (mode) {
         SessionMode.LAN -> lan
         SessionMode.CLOUD -> cloud

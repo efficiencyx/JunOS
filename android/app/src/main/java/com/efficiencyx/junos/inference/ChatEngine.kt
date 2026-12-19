@@ -66,6 +66,8 @@ data class ChatRequest(
     @SerialName("hear_all") val hearAll: Boolean = false,
     @SerialName("mod_items") val modItems: List<String> = emptyList(),
     val invite: String = "",
+    val holiday: String = "",
+    val today: String = "",
     val regenerate: Boolean = false,
     val tts: Boolean = false,
 )
@@ -92,6 +94,11 @@ class ChatEngine(
     private val engine get() = engines()
     private val dao get() = database.dao()
     private val json = Json { ignoreUnknownKeys = true }
+
+    init {
+        runCatching { Holidays.load(context.assets.open("holidays.json").bufferedReader().use { it.readText() }) }
+    }
+
     private val systemPrompt by lazy {
         // the php side cuts the <!--tools--> block out when a provider has no
         // tools. she always has them here, so only the marker lines go.
@@ -123,7 +130,7 @@ class ChatEngine(
             request.invite in Trips.TOOLS.values -> request.invite
             request.ephemeral -> ""
             else -> Trips.guessInvite(lastUser, request.messages.lastOrNull { it.role == "assistant" }?.content.orEmpty())
-        }
+        }.takeUnless { it == "holiday" && Holidays.outing(request.holiday).isEmpty() }.orEmpty()
         var noteSource = NoteSource("chat", request.conversationId)
         if (!request.idle && !request.ephemeral) {
             val stored = if (request.regenerate) dao.messages(request.conversationId).lastOrNull()?.takeIf { it.role == "user" } else null
@@ -207,8 +214,10 @@ class ChatEngine(
         var went = ""
         var journaled = false
         val tools = toolSchemas()
-        suspend fun goOut(where: String): String {
+        suspend fun goOut(tripWhere: String): String {
             if (request.idle) return json.encodeToString(mapOf("error" to "not_available_on_idle"))
+            val where = if (tripWhere == "holiday") Holidays.outing(request.holiday) else tripWhere
+            if (where.isEmpty()) return buildJsonObject { put("started", false); put("note", NOTHING_SEASONAL) }.toString()
             if (where == "karaoke") return buildJsonObject { put("started", false); put("note", KARAOKE_CLOSED) }.toString()
             if (where != "cards") Trips.current = Trip(where, now(), request.conversationId)
             else achievements.add("cards")
@@ -410,13 +419,16 @@ class ChatEngine(
         // else. lore about the shop just pulls her off the question
         if (invite.isNotEmpty()) {
             val tool = Trips.TOOLS.entries.first { it.value == invite }.key
-            return LIVE_CONTEXT_HEADER + "(OOC stage direction, not spoken by Anon: Anon wants to ${INVITE_PLANS.getValue(invite)}. " +
+            val plan = if (invite == "holiday") "go to ${Holidays[request.holiday]?.event ?: "the seasonal event in town"} together"
+                else INVITE_PLANS.getValue(invite)
+            return LIVE_CONTEXT_HEADER + "(OOC stage direction, not spoken by Anon: Anon wants to $plan. " +
                 "If you wish to go along with it, invoke the tool $tool.)\n\n" + feelings
         }
         val blocks = mutableListOf<String>()
         // first block, same as chat.php. it only works up top
         if (request.voice && !request.hearAll) blocks += SIDE_TALK_CHECK
-        blocks += "## Current date and time\nIt is currently ${request.clientTime?.take(80) ?: java.time.ZonedDateTime.now()}."
+        val dayLine = Holidays[request.holiday]?.days?.get(request.today)?.let { " $it" }.orEmpty()
+        blocks += "## Current date and time\nIt is currently ${request.clientTime?.take(80) ?: java.time.ZonedDateTime.now()}.$dayLine"
         val herLast = request.messages.lastOrNull { it.role == "assistant" }?.content.orEmpty().replace(ACTION_TAG, "").trim()
         val hisBefore = request.messages.filter { it.role == "user" }.dropLast(1).lastOrNull()?.content.orEmpty()
         val turns = listOf(lastUser to 1.0, herLast to 0.4, hisBefore to 0.3).filter { it.first.isNotBlank() }
@@ -649,7 +661,7 @@ class ChatEngine(
         if (request.ephemeral) return "low" to false
         return when (request.reasoning) {
             // <|think|> tops the system turn, a flip makes the phone reread the whole chat (~1 min)
-            "auto" -> if (engine is LiteRtEngine) "low" to false else routeReasoning(lastUser, request.idle)
+            "auto" -> if (engine is TunableEngine) "low" to false else routeReasoning(lastUser, request.idle)
             "medium" -> "med" to request.think
             "high" -> "high" to request.think
             else -> "low" to request.think
@@ -797,6 +809,7 @@ Reason it through first. Then, on the last line and nothing after it, output onl
             "ski" to "go skiing together",
             "cook" to "cook something together",
         )
+        private const val NOTHING_SEASONAL = "Nothing seasonal is on in town right now. Tell Anon plainly."
         private const val KARAOKE_CLOSED = "The karaoke room is closed right now (there is no karaoke on the phone). " +
             "Tell Anon plainly, do not pretend to sing."
         private const val SIDE_TALK_CHECK = "## Who he is talking to\n" +
@@ -836,6 +849,7 @@ Reason it through first. Then, on the last line and nothing after it, output onl
             """{"type":"function","function":{"name":"visit_arcade","description":"Go to the arcade with Anon: the claw machine or the cork-gun shooting gallery, taking turns. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
             """{"type":"function","function":{"name":"ski_trip","description":"Go skiing with Anon: racing down side by side, dodging trees and rocks, best of three. Call it once the two of you agree to go, then say your line - you both leave when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
             """{"type":"function","function":{"name":"cook_together","description":"Cook a meal with Anon in the kitchen at home, the two of you on the same recipe. Call it once you two agree to cook, then say your line - you start cooking when you finish talking.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you want to cook together (private)."}}}}}""",
+            """{"type":"function","function":{"name":"holiday_outing","description":"Go with Anon to the seasonal event on in town right now, if there is one (the live context names it). Call it once the two of you agree to go, then say your line - you both leave when you finish talking. It tells you if nothing is on.","parameters":{"type":"object","properties":{"reason":{"type":"string","description":"Why you two are going (private)."}}}}}""",
         )
         private val TOOL_SCHEMA_CHARS = TOOL_SCHEMAS.sumOf { it.length }
         private const val PLAN_MESSAGE_NAME = "\"name\":\"plan_message\""

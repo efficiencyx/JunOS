@@ -30,7 +30,7 @@
     <string name="setup_mode_api_paired">%1$s，%2$s。聊天會離開這部手機。</string>
     <string name="setup_mode_api_detail">OpenAI 風格的伺服器、OpenAI 或你的 ChatGPT 方案。聊天會離開這部手機。</string>
     <string name="setup_pause_download">暫停下載</string>
-    <string name="setup_download_model">下載 Jun 模型</string>
+    <string name="setup_download_model">下載這個模型</string>
     <string name="setup_download_paused">下載已暫停。進度已儲存。</string>
     <string name="setup_back_to_colab">返回 Colab</string>
     <string name="setup_start_colab">啟動 Colab 會話</string>
@@ -46,7 +46,16 @@
     <string name="setup_api_other">換一個金鑰或服務商</string>
     <string name="setup_failed">設定失敗</string>
     <string name="setup_retry">重試</string>
-    <string name="setup_ram_warning">警告：記憶體低於 8 GB 級別時，回覆可能會很慢，模型也可能會停止。</string>
+    <string name="setup_ram_warning">這個模型需要的記憶體比這支手機多。她可能會很慢或停止，小的那個放得下。</string>
+    <string name="setup_model_installed">已在手機上</string>
+    <string name="setup_model_download">未下載</string>
+    <string name="setup_model_recommended">最適合這支手機</string>
+    <string name="setup_tune_title">速度測試</string>
+    <string name="setup_tune_detail">建議每個模型做一次。在手機的 CPU 和 GPU 上為她計時，保留較快的設定。需要幾分鐘，跳過則留在 CPU 上。</string>
+    <string name="setup_tune_run">執行速度測試</string>
+    <string name="setup_tune_skip">略過</string>
+    <string name="setup_tune_running">正在測試 %1$s…</string>
+    <string name="setup_litert_fallback">這支手機無法執行 LiteRT（%1$s）。下載 E2B 的 llama.cpp 版本後重新開始。</string>
     <string name="setup_free_storage">可用儲存空間</string>
     <string name="setup_api_compat_detail">你自己的或租用的伺服器。你輸入它的地址、金鑰和模型。</string>
     <string name="setup_api_openai">OpenAI API</string>
@@ -106,7 +115,7 @@
     <string name="err_not_pairing_code">這不是 Jun OS 的配對碼。</string>
     <string name="err_api_missing">請貼上金鑰和模型名稱。</string>
     <string name="err_model_name">請先填寫模型名稱。</string>
-    <string name="err_model_storage">模型需要至少 5 GB 可用儲存空間。</string>
+    <string name="err_model_storage">這個模型需要大約 %1$.1f GB 可用儲存空間。</string>
     <string name="err_model_download">模型下載失敗</string>
     <string name="err_voice_download">語音下載失敗</string>
     <string name="err_recovery">資源恢復失敗</string>

@@ -1,11 +1,12 @@
-// models + the peaks panorama out of tools/art/make_ski_*.py. load()
+// models + the peaks panorama out of tools/art/make_*.py. load()
 // fills run.js's KIT and RIDER, a failed load keeps the procedural ones
 
 import { THREE, mat, outline } from '../trip/three-stage.js?v=5';
-import { KIT, RIDER } from './run.js?v=9';
-import { RIDERS } from './skier.js?v=5';
+import { KIT, RIDER } from './run.js?v=20';
+import { RIDERS } from './skier.js?v=11';
 
-const glb = (name) => new URL(`../../scene/3d/ski/${name}.glb?v=1`, import.meta.url).href;
+const GLB_V = { her: 2, him: 3 };
+const glb = (name) => new URL(`../../scene/3d/ski/${name}.glb?v=${GLB_V[name] || 1}`, import.meta.url).href;
 const NATURE_GLB = glb('nature');
 const PEAKS = [0, 1].map((i) => new URL(`../../scene/3d/ski/peaks_${i}.png?v=1`, import.meta.url).href);
 const SNOW = new THREE.Color('#f2f6fb');
@@ -13,7 +14,7 @@ const SNOW = new THREE.Color('#f2f6fb');
 // COLOR_0 from blender: rgb is the kit's own shading (inner branches
 // darker), alpha is how much snow sits there
 function snowy(m) {
-  const cutout = m.alphaTest > 0 ? m.map.image.width : 0;
+  const cutout = m.alphaTest > 0 && m.map ? m.map.image.width : 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.snowColor = { value: SNOW };
     sh.vertexShader = 'attribute float snow;\nvarying float vSnow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnow = snow;');
@@ -79,16 +80,23 @@ function cloneRigged(src) {
 // scrubbed by time, 0 standing to 1 the full tuck
 function rider(gltf, c) {
   const looks = new Map();
-  const look = (name) => looks.get(name) || looks.set(name, mat(c[name] || GEAR[name] || GEAR.ink)).get(name);
+  const paint = (src) => (src.map
+    ? mat('#ffffff', { map: src.map, alphaTest: src.alphaTest, transparent: src.transparent, side: src.side })
+    : mat(c[src.name] || GEAR[src.name] || GEAR.ink));
+  const look = (src) => looks.get(src.name) || looks.set(src.name, paint(src)).get(src.name);
   const model = cloneRigged(gltf.scene);
   const hulls = [];
   model.traverse((n) => {
     if (!n.isSkinnedMesh) return;
-    n.material = look(n.material.name);
+    n.material = look(n.material);
     n.frustumCulled = false;
     // thin shells (hats, hair, poles) drown in a hull, ink only the solids
-    if (!/^(Human|boot)/.test(n.name)) return;
-    const ink = new THREE.SkinnedMesh(n.geometry, outline(n, 0.008).material);
+    if (!/^(Human|boot|hoodie|pants|shoes)/.test(n.name)) return;
+    // outline() hangs a static hull on n, in the bind pose. take its
+    // ink and skin a copy instead, or the A-pose shows through black
+    const hull = outline(n, 0.008).children.at(-1);
+    n.remove(hull);
+    const ink = new THREE.SkinnedMesh(n.geometry, hull.material);
     ink.bind(n.skeleton, n.bindMatrix);
     ink.frustumCulled = false;
     hulls.push([n.parent, ink]);
@@ -105,10 +113,53 @@ function rider(gltf, c) {
   const ride = mixer.clipAction(clip);
   ride.play();
   ride.paused = true;
-  function pose(k, lean) {
+  const bone = (n) => model.getObjectByName(n);
+  const spine = ['spine_02', 'spine_03'].map(bone), head = bone('neck_01');
+  const at = new THREE.Vector3();
+  const arms = ['l', 'r'].map((s) => ({ up: bone('upperarm_' + s), hand: bone('hand_' + s), side: Math.sign(body.worldToLocal(bone('upperarm_' + s).getWorldPosition(at)).x) }));
+  const legs = ['l', 'r'].map((s) => ({ thigh: bone('thigh_' + s), side: Math.sign(body.worldToLocal(bone('thigh_' + s).getWorldPosition(at)).x) }));
+  const ankle = (s) => body.worldToLocal(bone('foot_' + s).getWorldPosition(at)).x;
+  // his ankles sit 10 cm apart (skis touching), hers 37. ride at 24-32 cm,
+  // a tuck closes to 15. 1.7 = metres of gap per rad, both thighs
+  const gap = Math.abs(ankle('l') - ankle('r')), stance = Math.min(0.32, Math.max(0.24, gap));
+  const bent = [...spine, head, ...arms.flatMap((a) => [a.up, a.hand]), ...legs.map((l) => l.thigh)].map((b) => ({ b, base: b.quaternion.clone() }));
+  const q = new THREE.Quaternion(), qp = new THREE.Quaternion(), axis = new THREE.Vector3();
+  // rotate round an axis in body space (x right, y up, -z ahead), the
+  // ARP-rebuilt bones have no axis you'd want to type by hand
+  function bend(b, x, y, z, angle) {
+    body.getWorldQuaternion(qp);
+    axis.set(x, y, z).applyQuaternion(qp);
+    b.parent.getWorldQuaternion(qp);
+    b.quaternion.premultiply(q.setFromAxisAngle(axis.applyQuaternion(qp.invert()), angle));
+  }
+  function pose(k, lean, t, more) {
+    // the mixer only rewrites a bone when the clip value moves. hold k
+    // still and the bends below stack every frame, chest spins like a rotor
+    for (const x of bent) x.b.quaternion.copy(x.base);
     ride.time = Math.min(Math.max(k, 0), 1) * clip.duration * 0.999;
     mixer.update(0);
+    for (const x of bent) x.base.copy(x.b.quaternion);
     body.rotation.z = -lean;
+    if (!more) return;
+    for (const b of spine) {
+      bend(b, 0, 1, 0, more.twist / 2);
+      bend(b, 0, 0, 1, lean * 0.2);
+    }
+    bend(head, 0, 1, 0, more.twist * 0.3);
+    // pizza: tips in, feet out. a tuck pulls the skis together
+    for (const l of legs) {
+      if (more.pizza) bend(l.thigh, 0, 1, 0, l.side * 0.22 * more.pizza);
+      const want = stance + (0.15 - stance) * (more.narrow || 0);
+      bend(l.thigh, 0, 0, 1, l.side * ((want - gap) / 1.7 + 0.2 * (more.pizza || 0)));
+    }
+    for (const a of arms) {
+      if (more.spread) bend(a.up, 0, 0, 1, a.side * more.spread);
+      if (more.plant?.side !== a.side) continue;
+      const s = Math.sin(Math.PI * more.plant.k);
+      // the wrist does the plant, the pole tip swings forward into the snow
+      bend(a.up, 1, 0, 0, 0.15 * s);
+      bend(a.hand, 1, 0, 0, 0.8 * s);
+    }
   }
   pose(0, 0);
   return { root, pose };

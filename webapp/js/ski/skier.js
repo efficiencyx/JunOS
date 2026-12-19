@@ -17,7 +17,7 @@ const vec = (p) => new THREE.Vector3(...p);
 
 // the streak goes on HER right, that's +x (she faces -z)
 export const RIDERS = {
-  me: { build: 'his', jacket: '#4f86e0', trim: '#2f5aa8', pants: '#3a3f52', boots: '#3a3048', buckles: '#c8ccd4', gloves: '#3a3048', skin: '#f8dcc4', hair: '#4a3020', helmet: '#f4f4f6', skis: '#e0303a', eyes: '#2f4f8a' },
+  me: { build: 'his', jacket: '#4f86e0', trim: '#2f5aa8', beanie: '#24324a', pants: '#3a3f52', boots: '#3a3048', buckles: '#c8ccd4', gloves: '#3a3048', skin: '#f8dcc4', hair: '#4a3020', helmet: '#f4f4f6', skis: '#e0303a', eyes: '#2f4f8a' },
   her: { build: 'hers', jacket: '#d23440', trim: '#231e29', pants: '#2c2833', boots: '#f2eff6', buckles: '#d23440', gloves: '#231e29', skin: '#f4cbb0', hair: '#24202a', streak: '#d0202e', glasses: '#e8404c', eyes: '#e8941e', bell: '#f0c040', beanie: '#f2eff6', pom: '#d23440', skis: '#231e29' },
 };
 
@@ -372,18 +372,19 @@ function jacket(c, F) {
   return g;
 }
 
-export function skier(c) {
+// skates: blades instead of skis and no poles, the market rink
+export function skier(c, { skates = false } = {}) {
   const F = FRAMES[c.build];
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';
   const body = new THREE.Group();
   root.add(body);
-  const shins = [], knees = [], shoulders = [], poles = [], sway = [];
-  const ski = skiGeo();
+  const shins = [], knees = [], shoulders = [], poles = [], sway = [], feet = [];
+  const ski = skates ? new THREE.BoxGeometry(0.014, 0.035, 0.3) : skiGeo();
   for (const side of [-1, 1]) {
     const x = side * F.hip;
-    const s = outline(new THREE.Mesh(ski, look(c.skis)), 0.006);
-    s.position.set(x, 0.006, -0.1);
+    const s = outline(new THREE.Mesh(ski, look(skates ? '#d8dee8' : c.skis)), 0.006);
+    s.position.set(x, skates ? -0.01 : 0.006, skates ? 0 : -0.1);
     const b = boot(c.boots, c.buckles, F.boot);
     b.position.x = x;
     const shin = new THREE.Group();
@@ -399,6 +400,7 @@ export function skier(c) {
     body.add(s, b, shin);
     shins.push(shin);
     knees.push(knee);
+    feet.push({ side, x, parts: [s, b, shin] });
   }
   const torso = new THREE.Group();
   const seat = outline(new THREE.Mesh(new THREE.SphereGeometry(F.hip + F.thigh, 32, 16), look(c.pants)), 0.008);
@@ -461,7 +463,8 @@ export function skier(c) {
     basket.rotation.x = Math.PI / 2;
     basket.position.y = -1.0;
     pole.add(grip, stick, basket);
-    elbow.add(fore, cuff, hand, pole);
+    elbow.add(fore, cuff, hand);
+    if (!skates) elbow.add(pole);
     sh.add(pad, upper, elbow);
     torso.add(sh);
     shoulders.push(sh);
@@ -469,15 +472,25 @@ export function skier(c) {
   }
   body.add(torso);
 
-  function pose(k, lean, t) {
+  function pose(k, lean, t, more = { twist: 0, plant: null, spread: 0, pizza: 0, narrow: 0 }) {
     const a = 0.35 + 0.55 * k;
     for (const s of shins) s.rotation.x = -a;
     for (const n of knees) n.rotation.x = 2 * a;
     torso.position.y = 0.14 + 2 * LEG * Math.cos(a);
     torso.rotation.x = -(0.2 + 0.6 * k);
     head.rotation.x = (0.2 + 0.6 * k) * 0.8;
-    for (const s of shoulders) s.rotation.x = 0.3 + 0.9 * k;
-    for (const p of poles) p.rotation.x = -(1.4 + 0.7 * k);
+    for (const f of feet) {
+      for (const p of f.parts) p.position.x = f.x * (1 - 0.3 * (more.narrow || 0)) + f.side * 0.12 * (more.pizza || 0);
+      f.parts[0].rotation.y = f.parts[1].rotation.y = f.side * 0.22 * (more.pizza || 0);
+    }
+    torso.rotation.y = more.twist;
+    torso.rotation.z = lean * 0.3;
+    shoulders.forEach((s, i) => {
+      const side = i ? 1 : -1;
+      s.rotation.x = 0.3 + 0.9 * k + (more.plant?.side === side ? 0.15 * Math.sin(Math.PI * more.plant.k) : 0);
+      s.rotation.z = side * (0.12 + more.spread);
+    });
+    poles.forEach((p, i) => { p.rotation.x = -(1.4 + 0.7 * k) + (more.plant?.side === (i ? 1 : -1) ? 0.8 * Math.sin(Math.PI * more.plant.k) : 0); });
     body.rotation.z = -lean;
     for (const f of sway) f(k, t);
   }

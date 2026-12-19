@@ -30,7 +30,7 @@
     <string name="setup_mode_api_paired">%1$s, %2$s। चैट इस फ़ोन से बाहर जाती हैं।</string>
     <string name="setup_mode_api_detail">OpenAI-स्टाइल सर्वर, OpenAI या आपका ChatGPT प्लान। चैट इस फ़ोन से बाहर जाती हैं।</string>
     <string name="setup_pause_download">डाउनलोड रोकें</string>
-    <string name="setup_download_model">Jun मॉडल डाउनलोड करें</string>
+    <string name="setup_download_model">यह मॉडल डाउनलोड करें</string>
     <string name="setup_download_paused">डाउनलोड रुका हुआ है। आपकी प्रगति सेव है।</string>
     <string name="setup_back_to_colab">Colab पर वापस जाएँ</string>
     <string name="setup_start_colab">Colab सेशन शुरू करें</string>
@@ -46,7 +46,16 @@
     <string name="setup_api_other">दूसरी key या प्रोवाइडर इस्तेमाल करें</string>
     <string name="setup_failed">सेटअप नहीं हो पाया</string>
     <string name="setup_retry">फिर से कोशिश करें</string>
-    <string name="setup_ram_warning">चेतावनी: 8 GB से कम RAM पर जवाब धीमे आ सकते हैं या मॉडल रुक सकता है।</string>
+    <string name="setup_ram_warning">इस मॉडल को इस फ़ोन से ज़्यादा RAM चाहिए। वह धीमी हो सकती है या रुक सकती है, छोटा वाला फ़िट होता है।</string>
+    <string name="setup_model_installed">इस फ़ोन पर</string>
+    <string name="setup_model_download">डाउनलोड नहीं हुआ</string>
+    <string name="setup_model_recommended">इस फ़ोन के लिए सबसे सही</string>
+    <string name="setup_tune_title">स्पीड टेस्ट</string>
+    <string name="setup_tune_detail">हर मॉडल के लिए एक बार सुझाया जाता है। यह फ़ोन के CPU और GPU पर उसे मापता है और तेज़ सेटअप रखता है। कुछ मिनट लगते हैं, छोड़ने पर वह CPU पर रहती है।</string>
+    <string name="setup_tune_run">स्पीड टेस्ट चलाएँ</string>
+    <string name="setup_tune_skip">छोड़ें</string>
+    <string name="setup_tune_running">%1$s माप रहे हैं…</string>
+    <string name="setup_litert_fallback">इस फ़ोन पर LiteRT नहीं चलता (%1$s)। E2B का llama.cpp वर्शन डाउनलोड करें और फिर से शुरू करें।</string>
     <string name="setup_free_storage">खाली स्टोरेज</string>
     <string name="setup_api_compat_detail">आपका अपना या किराये का सर्वर। आप उसका पता, key और मॉडल खुद लिखते हैं।</string>
     <string name="setup_api_openai">OpenAI API</string>
@@ -106,7 +115,7 @@
     <string name="err_not_pairing_code">यह Jun OS का पेयरिंग कोड नहीं है।</string>
     <string name="err_api_missing">key और मॉडल का नाम पेस्ट करें।</string>
     <string name="err_model_name">पहले मॉडल का नाम चुनें।</string>
-    <string name="err_model_storage">मॉडल के लिए कम से कम 5 GB खाली स्टोरेज चाहिए।</string>
+    <string name="err_model_storage">इस मॉडल को लगभग %1$.1f GB खाली स्टोरेज चाहिए।</string>
     <string name="err_model_download">मॉडल डाउनलोड नहीं हो पाया</string>
     <string name="err_voice_download">आवाज़ डाउनलोड नहीं हो पाई</string>
     <string name="err_recovery">एसेट रिकवर नहीं हो पाए</string>

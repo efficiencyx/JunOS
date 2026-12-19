@@ -1,3 +1,5 @@
+import { holidayContent } from '../core/holiday.js?v=1';
+
 // what's cooking. his tasks go in order, hers start as soon as what
 // they need is done, so either of you can end up waiting on the other
 
@@ -34,6 +36,12 @@ export const MINE = {
   shapeOnigiri: { kind: 'shape', food: 'onigiri', count: 2, presses: 3, label: (t) => t('cook.t.shapeOnigiri', 'Shape the onigiri') },
   shapeGyoza: { kind: 'shape', food: 'gyoza', count: 3, presses: 2, label: (t) => t('cook.t.shapeGyoza', 'Pleat the gyoza') },
   shapePatty: { kind: 'shape', food: 'patty', count: 2, presses: 3, label: (t) => t('cook.t.shapePatty', 'Shape the patties') },
+  rollGinger: { kind: 'roll', size: 0.14, color: '#b8743a', label: (t) => t('cook.t.rollGinger', 'Roll out the gingerbread') },
+  shapeGinger: { kind: 'shape', food: 'gingerbread', count: 3, presses: 2, label: (t) => t('cook.t.shapeGinger', 'Cut out the cookies') },
+  drawIcing: { kind: 'draw', path: 'zigzag', color: '#fbfaf4', at: 'plate', y: 0.03, size: 0.09, label: (t) => t('cook.t.drawIcing', 'Pipe the icing') },
+  drawGlaze: { kind: 'draw', path: 'spiral', color: '#c8641e', at: 'plate', y: 0.09, size: 0.07, label: (t) => t('cook.t.drawGlaze', 'Brush on the glaze') },
+  rollSponge: { kind: 'roll', size: 0.15, color: '#e9c48a', label: (t) => t('cook.t.rollSponge', 'Roll up the sponge') },
+  drawGanache: { kind: 'draw', path: 'lattice', color: '#3a1c0c', at: 'plate', y: 0.085, size: 0.09, label: (t) => t('cook.t.drawGanache', 'Score the ganache bark') },
   fryTempura: { kind: 'fry', food: 'shrimp', pieces: 4, label: (t) => t('cook.t.fryTempura', 'Fry the tempura') },
   fryFries: { kind: 'fry', food: 'fries', pieces: 3, label: (t) => t('cook.t.fryFries', 'Fry the fries') },
   drainPasta: { kind: 'drain', food: '#efd98c', label: (t) => t('cook.t.drainPasta', 'Drain the pasta') },
@@ -58,6 +66,10 @@ export const HERS = {
   whiskBatter: { secs: 8, at: 'bowl', food: '#f0dca0', label: (t) => t('cook.h.whiskBatter', 'Whisking the batter') },
   mixFilling: { secs: 8, at: 'bowl', food: '#c8a090', label: (t) => t('cook.h.mixFilling', 'Mixing the filling') },
   grateCheese: { secs: 7, at: 'bowl', food: '#f2e2a0', label: (t) => t('cook.h.grateCheese', 'Grating the cheese') },
+  heatOven: { secs: 6, at: 'pan', food: null, label: (t) => t('cook.h.heatOven', 'Heating the oven') },
+  bakeCookies: { secs: 10, at: 'pan', food: '#b8743a', label: (t) => t('cook.h.bakeCookies', 'Baking the cookies') },
+  roastBird: { secs: 14, at: 'pan', food: '#c07a3a', label: (t) => t('cook.h.roastBird', 'Roasting the chicken') },
+  bakeSponge: { secs: 10, at: 'pan', food: '#e9c48a', label: (t) => t('cook.h.bakeSponge', 'Baking the sponge') },
   plate: { secs: 5, at: 'plate', food: null, label: (t) => t('cook.h.plate', 'Plating up') },
 };
 
@@ -112,6 +124,9 @@ export const RECIPES = [
     [['sliceCabbage'], ['crackEggs'], ['flipOkonomiyaki', 'whiskBatter', 'heatPan'], ['drawMayo', 'plate']],
     [['heatPan'], ['whiskBatter', 'sliceCabbage', 'crackEggs'], ['plate', 'flipOkonomiyaki']]),
 ];
+
+export const seasonal = (rows) => rows.map((row) => R(...row));
+export const menuRecipes = () => [...RECIPES, ...seasonal(holidayContent().recipes)];
 
 const GRADES = [[0.92, 'S'], [0.8, 'A'], [0.65, 'B'], [0.45, 'C'], [0, 'D']];
 export const grade = (scores) => {

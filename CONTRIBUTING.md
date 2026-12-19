@@ -71,6 +71,8 @@ cd android
 sh ./gradlew :app:testDebugUnitTest --no-daemon
 ```
 
+An apk build also compiles llama.cpp, so it needs NDK `29.0.14206865` and CMake `4.1.2` from the SDK manager, a host C++ compiler and Python 3. The first build takes a while (seven CPU variants plus the Vulkan and OpenCL backends). Without access to github at build time, point it at local checkouts with `-PjunNativeDeps=<dir>`, a folder holding `llama.cpp`, `Vulkan-Headers`, `OpenCL-Headers`, `OpenCL-ICD-Loader` and `shaderc` (with its `third_party/`) at the pinned commits.
+
 For Compose changes, validate every affected overlay and profile. For runtime changes, exercise the affected behavior and inspect the relevant container logs. CI runs JavaScript, JSON, Python, PHP, shell, Compose, Docker, Windows, and Android checks; a focused contribution does not need to reproduce unrelated expensive jobs locally.
 
 The single-DLL native Linux plugin builds without game files: `bridge/LinuxFix/build.sh`. It needs Linux x86_64, .NET SDK 8, CMake, a C++ compiler, git, curl, unzip and Python 3. CI runs its occupied-memory, far-trampoline and managed hook/extraction tests, plus `bash .github/scripts/bridge-install.test.sh` for download verification and native/Proton install behavior.

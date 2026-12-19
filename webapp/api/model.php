@@ -8,6 +8,7 @@ const OMEGA_TOKEN_AUTH = true;
 
 require_once __DIR__ . '/lib/bootstrap.php';
 require_once __DIR__ . '/lib/chat/sse.php';
+require_once __DIR__ . '/lib/chat/gate.php';
 
 if (strtolower(env_str('LAN_INFERENCE', 'off')) !== 'on') fail(404, 'not_found');
 rate_limit('model', 120, 60);
@@ -104,13 +105,25 @@ $emit = function (array $event) use ($delta): void {
 // to her plain model, a template that refuses tools goes again without,
 // a draft that copies an earlier reply gets her thinking back plus a nudge
 $fellBack = false;
-$earlier = $think && $provider === 'llamacpp' ? copy_guard_earlier($messages) : [];
+$thoughtGuard = $think && $provider === 'llamacpp';
+$last = count($messages) - 1;
+$replyGuard = !$think && env_str('REPLY_COPY_CHECK', 'on') !== 'off' && ($messages[$last]['role'] ?? '') === 'user';
+$earlier = $thoughtGuard || $replyGuard ? copy_guard_earlier($messages) : [];
 [$copies, $prefill] = [0, ''];
 while (true) {
     [$roundEmit, $copying, $caught, $flush] = $earlier && $copies < COPY_GUARD_RETRIES
-        ? stream_copy_guard($emit, $earlier) : [$emit, fn() => '', fn() => null, fn() => null];
+        ? ($thoughtGuard ? 'stream_copy_guard' : 'stream_reply_guard')($emit, $earlier) : [$emit, fn() => '', fn() => null, fn() => null];
     $result = provider_stream_round($provider, $payload, $roundEmit, 0, null, $copying);
+    if ($result['aborted'] === '' && $caught() !== null) $result['aborted'] = 'copying';
     $flush();
+    if ($result['aborted'] === 'copying' && !$thoughtGuard) {
+        $hit = $caught();
+        log_event(['msg' => 'model_reply_copy_caught', 'attempt' => $copies + 1]);
+        $resend = $messages;
+        $resend[$last]['content'] = chat_before_budget($resend[$last]['content'], reply_guard_line(++$copies, $hit['earlier']));
+        $payload['messages'] = provider_messages($provider, $resend);
+        continue;
+    }
     if ($result['aborted'] === 'copying') {
         $hit = $caught();
         log_event(['msg' => 'model_copy_caught', 'attempt' => $copies + 1]);

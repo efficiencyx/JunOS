@@ -2,6 +2,7 @@ import { t } from '../core/i18n.js?v=3';
 import { daypart, moodTier } from '../core/mood-tier.js?v=6';
 import { emptySub, promptChips } from './dom.js?v=77';
 import * as Names from '../core/names.js?v=1';
+import { activeHoliday, holidayContent } from '../core/holiday.js?v=1';
 
 // her tier picks the empty state's mood, the hour picks its
 // flavour. high tension at 2am needs different lines from a warm
@@ -166,7 +167,8 @@ let shownKey = '';
 export function renderGreeting(state) {
   const tier = moodTier(state);
   const part = daypart();
-  const key = tier + '|' + part;
+  const holiday = activeHoliday();
+  const key = tier + '|' + part + '|' + (holiday ? holiday.id + holiday.day : '');
   // renderMood runs after EVERY reply, and re-rolling on each one
   // would reshuffle the copy behind the hidden empty state, so you
   // would get a different line every time you opened a new chat.
@@ -176,7 +178,12 @@ export function renderGreeting(state) {
   if (key === shownKey) return;
   shownKey = key;
 
-  if (emptySub) emptySub.textContent = named(pick(EMPTY_LINES[tier][part]));
+  // the day itself always gets its line, the rest of the season
+  // only sometimes, or the empty state is christmas for 5 weeks
+  const season = holidayContent().greetings(t)[tier] || {};
+  const today = season[holiday?.day], any = season[''];
+  const pool = today?.length ? today : any?.length && Math.random() < 0.4 ? any : null;
+  if (emptySub) emptySub.textContent = named(pick(pool || EMPTY_LINES[tier][part]));
 
   const chips = CHIP_SETS[tier];
   const els = promptChips ? promptChips.querySelectorAll('.chip[data-prompt]') : [];

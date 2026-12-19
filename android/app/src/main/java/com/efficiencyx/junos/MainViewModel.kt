@@ -24,6 +24,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refresh() = coordinator.refresh()
     fun acceptConsent() = coordinator.acceptConsent()
+    fun chooseModel(id: String) = coordinator.chooseModel(id)
+    fun answerTune(run: Boolean) = coordinator.answerTune(run)
     fun downloadModel() = coordinator.downloadModel()
     fun pauseModelDownload() = coordinator.pauseModelDownload()
     fun downloadVoice() = coordinator.downloadVoice()

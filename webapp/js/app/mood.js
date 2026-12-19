@@ -1,7 +1,7 @@
 import { moodControlPhrases, moodControlVals, moodInputs, moodPhrases, moodRefreshBtn, moodVals } from './dom.js?v=77';
-import { renderGreeting } from './greetings.js?v=18';
+import { renderGreeting } from './greetings.js?v=19';
 import { moodPhrase } from '../core/mood-tier.js?v=6';
-import * as Live2D from '../live2d/live2d.js?v=94';
+import * as Live2D from '../live2d/live2d.js?v=96';
 
 const EMOTION_TINTS = {
   angry:       { hue: 5,   sat: 20,  light: -8, w: .85 },

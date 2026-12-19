@@ -1,7 +1,8 @@
 <?php
 
 const TRIP_TOOLS = ['enter_shop' => 'shop', 'enter_karaoke' => 'karaoke', 'go_out_to_eat' => 'date', 'play_cards' => 'cards',
-    'watch_together' => 'watch', 'visit_arcade' => 'arcade', 'ski_trip' => 'ski', 'cook_together' => 'cook'];
+    'watch_together' => 'watch', 'visit_arcade' => 'arcade', 'ski_trip' => 'ski', 'cook_together' => 'cook',
+    'holiday_outing' => 'holiday'];
 
 // same two every tick so the KV cache holds, and neither can walk
 // her out of the film
@@ -31,7 +32,7 @@ const TRIP_APOS = "['\x{2019}]?";
 
 function trip_words_in(string $text): array {
     $text = mb_strtolower(preg_replace('/\[[^\]]*\]/', ' ', $text));
-    return array_keys(array_filter(TRIP_WORDS, fn($re) => preg_match("/\b(?:$re)\b/u", $text)));
+    return array_keys(array_filter(TRIP_WORDS + ['holiday' => holiday_words()], fn($re) => $re !== '' && preg_match("/\b(?:$re)\b/u", $text)));
 }
 
 // "why not" and "can't wait" are a yes. everything else with a
@@ -363,6 +364,19 @@ function tool_catalog(?string $approvedWebSearchQuery, bool $watching = false): 
         [
             'type' => 'function',
             'function' => [
+                'name' => 'holiday_outing',
+                'description' => 'Go with Anon to the seasonal event on in town right now, if there is one (the live context names it). Call it once the two of you agree to go, then say your line - you both leave when you finish talking. It tells you if nothing is on.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'reason' => ['type' => 'string', 'description' => 'Why you two are going (private).'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'type' => 'function',
+            'function' => [
                 'name' => 'invite_to_bed',
                 'description' => 'Invite Anon to bed with you, when you want him or want him close tonight. Only works in the game: call it, then say your line, and the bed is ready when you finish talking.',
                 'parameters' => [
@@ -536,6 +550,12 @@ function chat_run_tool(string $name, array $args, array $ctx, array &$state): st
         // this queues navigation after the reply and TTS finish.
         // an idle nudge must never send it, Anon isn't even there.
         if ($idle) return json_encode(['error' => 'not_available_on_idle']);
+        // one schema all year so the prompt prefix never moves, the
+        // registry says where it goes this week
+        if ($where === 'holiday') {
+            $where = holiday_outing($ctx['req']['holiday'] ?? '');
+            if ($where === '') return json_encode(['started' => false, 'note' => 'Nothing seasonal is on in town right now. Tell Anon plainly.']);
+        }
         if ($where === 'karaoke' && empty(karaoke_health()['sep'])) {
             return json_encode([
                 'started' => false,

@@ -108,6 +108,10 @@ export function usableStage(mode = S.cameraMode) {
 let standIn = null;
 export function setStandIn(s) { standIn = s; }
 
+// the rig's box is mostly empty canvas around her, 120 px of it
+// on screen can be zero px of HER, and then nothing can grab her back
+export const keepOnScreen = (size, room) => Math.min(Math.max(120, size * 0.5), size, room);
+
 export function fitModel() {
   if (!model || !app) { standIn?.fit(); return; }
   const usable = usableStage();
@@ -124,8 +128,8 @@ export function fitModel() {
     S.userOffsetX = S.cameraMode === 'phone' ? 0 : usable.width * 0.26;
     S.userOffsetY = 0;
   }
-  const keepX = Math.min(120, modelW, usable.width);
-  const keepY = Math.min(120, modelH, usable.height);
+  const keepX = keepOnScreen(modelW, usable.width);
+  const keepY = keepOnScreen(modelH, usable.height);
   const mx = boundNumber(baseX + S.userOffsetX, usable.x - modelW + keepX, usable.x + usable.width - keepX);
   const my = boundNumber(baseY + S.userOffsetY, usable.y - modelH + keepY, usable.y + usable.height - keepY);
   S.userOffsetX = mx - baseX;
@@ -401,6 +405,23 @@ export function setCameraPreset(preset, { head = FACE_FRAME.head, y = FACE_FRAME
       fitModel();
     });
   }
+}
+
+export function recenter(ms = 450) {
+  if (cameraPreset === 'face') return;
+  cameraStates[S.cameraMode] = null;
+  writeCameraStates();
+  if (!model && standIn) {
+    resetCameraForMode();
+    standIn.fit();
+    return;
+  }
+  if (!model || !app) return;
+  S.hasUserPos = true;
+  tweenCameraTo(cameraTarget(null), ms, () => {
+    resetCameraForMode();
+    fitModel();
+  });
 }
 
 export function savePos() {

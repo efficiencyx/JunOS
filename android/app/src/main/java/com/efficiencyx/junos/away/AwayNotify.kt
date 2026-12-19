@@ -132,7 +132,7 @@ object AwayNotify {
         private suspend fun write(app: JunApplication, spec: Milestone, lines: List<String>, sent: List<String>): List<String> {
             var input = "What we said before he went quiet:\n" + lines.joinToString("\n")
             if (sent.isNotEmpty()) input += "\n\nWhat I've sent him since, none of it answered:\n" + sent.joinToString("\n")
-            val engine = app.inferenceEngine
+            val engine = runCatching { app.inferenceEngine }.getOrNull() ?: return emptyList()
             return try {
                 val content = withTimeout(120_000) {
                     buildString { engine.generate(listOf(ChatMessage("system", AwayTexts.prompt(spec)), ChatMessage("user", input)), maxTokens = 400).collect(::append) }

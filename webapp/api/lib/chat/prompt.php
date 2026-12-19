@@ -63,8 +63,13 @@ function chat_build_messages(array $req, string $systemContent, string $liveCont
     }
 
     if ($req['idle']) {
+        // a user turn right after her line and she answers it as HIS ("did you just say I missed you?"), 3/8 on the 0.8B
+        $said = end($messages);
+        $herLine = $req['cue'] === 'followup' && $said['role'] === 'assistant' ? trim(chat_strip_client_tags($said['content'])) : '';
+        if (mb_strlen($herLine) > 300) $herLine = '...' . mb_substr($herLine, -300);
         $messages[] = ['role' => 'user', 'content' => $req['cue'] !== ''
-            ? '(OOC stage direction, not spoken by Anon: ' . chat_cue_text($req['cue'], $req['away_minutes'] ?? 0) . ' He hasn\'t said anything yet. '
+            ? '(OOC stage direction, not spoken by Anon: ' . ($herLine !== '' ? 'You said "' . $herLine . '", not him. ' : '')
+                . chat_cue_text($req['cue'], $req['away_minutes'] ?? 0) . ' He hasn\'t said anything yet. '
                 . 'Say or do something on your own initiative, the way Jun naturally would right now.)'
             : '(OOC stage direction, not spoken by Anon: Anon has gone quiet and is just '
             . 'saying nothing. The silence has stretched on. '

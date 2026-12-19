@@ -6,7 +6,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from px import H, Layer, hexc, mix, save  # noqa: E402
+from px import H, Layer, garland, hexc, mix, save  # noqa: E402
 
 # wide on purpose. the page scales it off the height, the panel
 # folding away shows more room instead of zooming in (good to 2.4:1)
@@ -271,8 +271,12 @@ def main():
     banquette(back)
     glow = Layer(LW, H)
     glow.glow(623, 230, 420, 260, CYAN, 46, 10)
+    xmas = Layer(LW, H)
+    for k in range(3):
+        garland(xmas, 20 + k * (LW - 40) // 3, 20 + (k + 1) * (LW - 40) // 3, 10, 18, 10 + k)
     save('lounge', [
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('cone', cone, {'depth': 'mid', 'class': 'cone', 'origin': [round(cx / LW * 100, 2), round(cy / H * 100, 2)]}),
         ('glow', glow, {'depth': 'far', 'class': 'screenglow'}),
     ], {'w': LW, 'fit': 'height', 'key': {'x': 41, 'y': 28, 'r': 70, 'color': CYAN, 'level': 0.45}},

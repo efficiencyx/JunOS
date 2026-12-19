@@ -119,6 +119,10 @@ jobs:
             ~/.gradle/wrapper
           key: android-gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
 
+      - name: NDK and CMake for llama.cpp
+        # pinned in android/app/build.gradle.kts, AGP refuses any other
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;4.1.2" > /dev/null
+
       - name: Keystore
         # every apk ever shipped has to be signed by this SAME key.
         # android refuses an update signed by anything else, and the

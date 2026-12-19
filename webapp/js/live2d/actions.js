@@ -1,5 +1,5 @@
-import * as Live2D from './live2d.js?v=94';
-import * as Outfit from '../outfit/outfit.js?v=120';
+import * as Live2D from './live2d.js?v=96';
+import * as Outfit from '../outfit/outfit.js?v=122';
 
 // Jun still fires off old [ACTION:...] tags sometimes,
 // so both forms stay. forever probably.

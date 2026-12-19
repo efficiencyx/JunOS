@@ -30,7 +30,7 @@
     <string name="setup_mode_api_paired">%1$s, %2$s. Les chats quittent ce téléphone.</string>
     <string name="setup_mode_api_detail">Un serveur de style OpenAI, OpenAI ou ton abonnement ChatGPT. Les chats quittent ce téléphone.</string>
     <string name="setup_pause_download">Mettre en pause</string>
-    <string name="setup_download_model">Télécharger le modèle de Jun</string>
+    <string name="setup_download_model">Télécharger ce modèle</string>
     <string name="setup_download_paused">Téléchargement en pause. Ta progression est enregistrée.</string>
     <string name="setup_back_to_colab">Retour à Colab</string>
     <string name="setup_start_colab">Lancer une session Colab</string>
@@ -46,7 +46,16 @@
     <string name="setup_api_other">Autre clé ou fournisseur</string>
     <string name="setup_failed">Échec de la configuration</string>
     <string name="setup_retry">Réessayer</string>
-    <string name="setup_ram_warning">Attention : avec moins de 8 Go de RAM, les réponses peuvent être lentes ou le modèle peut s\'arrêter.</string>
+    <string name="setup_ram_warning">Ce modèle demande plus de RAM que ce téléphone n\'en a. Elle peut être lente ou s\'arrêter, le petit modèle passe.</string>
+    <string name="setup_model_installed">sur ce téléphone</string>
+    <string name="setup_model_download">non téléchargé</string>
+    <string name="setup_model_recommended">le mieux adapté à ce téléphone</string>
+    <string name="setup_tune_title">Test de vitesse</string>
+    <string name="setup_tune_detail">Conseillé une fois par modèle. Il la chronomètre sur le CPU et le GPU du téléphone et garde la configuration la plus rapide. Quelques minutes, si tu passes elle reste sur le CPU.</string>
+    <string name="setup_tune_run">Lancer le test de vitesse</string>
+    <string name="setup_tune_skip">Passer</string>
+    <string name="setup_tune_running">Mesure de %1$s…</string>
+    <string name="setup_litert_fallback">LiteRT ne tourne pas sur ce téléphone (%1$s). Télécharge la version llama.cpp de E2B et relance.</string>
     <string name="setup_free_storage">Stockage libre</string>
     <string name="setup_api_compat_detail">Un serveur à toi ou loué. Tu tapes l\'adresse, la clé et le modèle.</string>
     <string name="setup_api_openai">API OpenAI</string>
@@ -106,7 +115,7 @@
     <string name="err_not_pairing_code">Ce n\'est pas un code d\'association Jun OS.</string>
     <string name="err_api_missing">Colle la clé et un nom de modèle.</string>
     <string name="err_model_name">Choisis d\'abord un nom de modèle.</string>
-    <string name="err_model_storage">Le modèle a besoin d\'au moins 5 Go d\'espace libre.</string>
+    <string name="err_model_storage">Ce modèle a besoin d\'environ %1$.1f Go d\'espace libre.</string>
     <string name="err_model_download">Échec du téléchargement du modèle</string>
     <string name="err_voice_download">Échec du téléchargement de la voix</string>
     <string name="err_recovery">Échec de la récupération des assets</string>

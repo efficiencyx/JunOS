@@ -36,6 +36,11 @@
    "depth": "mid"
   },
   {
+   "src": "xmas.png?v=82800aee",
+   "depth": "mid",
+   "holiday": "xmas"
+  },
+  {
    "src": "spill.png?v=dc38a86b",
    "depth": "mid",
    "tint": "horizon",

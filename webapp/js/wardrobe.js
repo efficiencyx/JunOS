@@ -1,13 +1,13 @@
-import * as Live2D from './live2d/live2d.js?v=94';
+import * as Live2D from './live2d/live2d.js?v=96';
 import * as MobileViewport from './core/viewport.js?v=1';
 import * as Names from './core/names.js?v=1';
 import { api } from './core/api.js?v=1';
-import * as Outfit from './outfit/outfit.js?v=120';
-import * as Scene from './trip/scene.js?v=7';
+import * as Outfit from './outfit/outfit.js?v=122';
+import * as Scene from './trip/scene.js?v=8';
 import { startSkybox } from './trip/skybox.js?v=3';
 import * as TripLoader from './trip/trip-loader.js?v=77';
-import { armCurtains } from './wardrobe/curtains.js?v=21';
-import { openWardrobe } from './wardrobe/panel.js?v=62';
+import { armCurtains } from './wardrobe/curtains.js?v=23';
+import { openWardrobe } from './wardrobe/panel.js?v=64';
 import { shopLeg } from './wardrobe/tour-shop.js?v=4';
 import { applyI18n, t } from './core/i18n.js?v=3';
 

@@ -1,5 +1,5 @@
-import * as Actions from './actions.js?v=120';
-import * as Live2D from './live2d.js?v=94';
+import * as Actions from './actions.js?v=122';
+import * as Live2D from './live2d.js?v=96';
 
 let sendEvent = null;
 let isBusy = () => false;

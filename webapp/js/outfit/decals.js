@@ -1,9 +1,10 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as Mods from '../mods/mods.js?v=121';
-import { bakeDrawable } from '../mods/layers.js?v=27';
-import { COLOR_GROUPS, ITEMS, VARIANTS, VARIANT_OWNER, colorGroup } from './catalog.js?v=7';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as Mods from '../mods/mods.js?v=123';
+import { bakeDrawable } from '../mods/layers.js?v=29';
+import { BODY_VARIANTS, COLOR_GROUPS, ITEMS, VARIANTS, VARIANT_OWNER, colorGroup } from './catalog.js?v=7';
 import { hexToRgb01 } from './colors.js?v=1';
 import { colors, state, variantState } from './current.js?v=8';
+import { textureImg } from './composite.js?v=52';
 
 const rgbToHex = (rgb) => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 
@@ -30,9 +31,24 @@ function activeDecals() {
   return active;
 }
 
-// limb styles own these textures, painting here would wipe them
-const limbStyled = (id) => (id.startsWith('AttachArm') && variantState.arm_style > 0)
-  || (id.startsWith('AttachLeg') && variantState.leg_style > 0);
+const limbTexture = (id) => {
+  const v = VARIANTS.find(x => BODY_VARIANTS.includes(x.key) && x.drawables.includes(id));
+  return v?.options[variantState[v.key] || 0].textures?.[id] || null;
+};
+
+// a styled limb's art is the bake's bottom layer, nails go on top
+async function limbBase(id) {
+  const texture = limbTexture(id);
+  if (!texture) return null;
+  try {
+    const img = await textureImg(texture.url);
+    return { url: texture.url, img, r: { x: 0, y: 0, w: img.width, h: img.height }, layer: -1, colorIndex: -1, bypassColorScaler: false };
+  } catch (e) {
+    return null;
+  }
+}
+
+export const decalOwns = (id) => painted.has(id);
 
 function holdTint(id) {
   if (heldTint.has(id)) return heldTint.get(id);
@@ -99,26 +115,29 @@ async function pass() {
   const owned = new Map();
   for (const [id, entries] of layersByDrawable(sheets)) {
     if (Mods.owns(id)) owned.set(id, entries);
-    else if (!Mods.holds(id) && !limbStyled(id)) byDrawable.set(id, entries);
+    else if (!Mods.holds(id)) byDrawable.set(id, entries);
   }
   if (modKeyOf(owned) !== modKey) Mods.applyAll();
   const map = {};
   for (const id of painted) {
     if (byDrawable.has(id) || Mods.owns(id)) continue;
-    map[id] = null;
+    map[id] = limbTexture(id);
     releaseTint(id);
   }
   const baked = new Map();
   for (const [id, entries] of byDrawable) {
-    const replace = entries.some(e => e.replace);
+    const limb = await limbBase(id);
+    const replace = !!limb || entries.some(e => e.replace);
     // one multiply covers the whole drawable, her skin colour would
     // dye the makeup. so it comes off the shader and goes on the art
-    const baseTint = replace ? null : holdTint(id);
-    const key = JSON.stringify([id, entries.map(e => [e.url, e.r, e.layer, colorFor(e)]), baseTint]);
+    const baseTint = replace && !limb ? null : holdTint(id);
+    const layers = limb ? [limb, ...entries] : entries;
+    const key = JSON.stringify([id, layers.map(e => [e.url, e.r, e.layer, colorFor(e)]), baseTint]);
     try {
-      const art = bakes.get(key) || await bakeDrawable(id, entries, colorFor, null, replace);
+      const art = bakes.get(key) || await bakeDrawable(id, layers, colorFor, limb ? baseTint : null, replace);
       baked.set(key, art);
-      map[id] = { ...art, key, baseTint };
+      // same hard erase the bare limb texture gets, the atlas regions overlap
+      map[id] = { ...art, key, baseTint, alphaClip: !!limb };
     } catch (e) {
       console.warn('decal missing, run the asset recovery again', id, e);
     }

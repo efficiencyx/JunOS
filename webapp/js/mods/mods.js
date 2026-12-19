@@ -1,1 +1,1 @@
-export { applyAll, applyGameMods, holds, inventory, setDecalHooks, itemNames, owns, refreshTints, wearByName } from './engine.js?v=50';
+export { applyAll, applyGameMods, followsHerColors, holds, inventory, paintedBy, setDecalHooks, setFollowsHerColors, itemNames, owns, refreshTints, wearByName } from './engine.js?v=52';

@@ -156,7 +156,7 @@ def flat_material(name, color):
     return m
 
 
-def export(path, objects, animations=False):
+def export(path, objects, animations=False, shape_keys=False, images='AUTO'):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:
@@ -165,8 +165,9 @@ def export(path, objects, animations=False):
         filepath=path, export_format='GLB', use_selection=True,
         export_vertex_color='ACTIVE', export_all_vertex_colors=False,
         export_normals=True, export_texcoords=True, export_tangents=False,
-        export_materials='EXPORT', export_image_format='AUTO',
-        export_yup=True, export_apply=True, export_animations=animations,
+        export_materials='EXPORT', export_image_format=images, export_jpeg_quality=90,
+        # applying modifiers drops every shape key
+        export_yup=True, export_apply=not shape_keys, export_morph=shape_keys, export_animations=animations,
         export_animation_mode='NLA_TRACKS', export_skins=True, export_def_bones=True,
     )
     print(os.path.relpath(path), os.path.getsize(path), 'bytes')

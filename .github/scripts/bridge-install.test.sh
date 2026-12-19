@@ -43,6 +43,8 @@ for name, entry in [('MelonLoader.Linux.x64.zip', 'MelonLoader.Bootstrap.so'), (
         archive.writestr(entry, 'stock-loader')
 PY
 (cd "$fixture/release" && sha256sum JunBridge-* JunBridge.* > SHA256SUMS)
+MELON_SHA256_LINUX="$(sha256sum "$fixture/release/MelonLoader.Linux.x64.zip" | cut -d' ' -f1)"
+MELON_SHA256_WINDOWS="$(sha256sum "$fixture/release/MelonLoader.x64.zip" | cut -d' ' -f1)"
 cp "$fixture/release/SHA256SUMS" "$fixture/sums.good"
 fetch_release_asset JunBridge "$fixture/download.dll"
 cmp "$fixture/download.dll" "$fixture/release/JunBridge-v0.0.0-fixture.dll"
@@ -68,6 +70,11 @@ if install_bridge_mod "$fixture/game"; then exit 1; fi
 [ "$(cat "$fixture/game/Mods/JunBridge.dll")" = existing ]
 mv "$fixture/missing.dll" "$fixture/release/JunBridge.LinuxFix-v0.0.0-fixture.dll"
 rm "$fixture/game/MelonLoader.Bootstrap.so"
+good_melon="$MELON_SHA256_LINUX"
+MELON_SHA256_LINUX=0000
+if install_bridge_mod "$fixture/game"; then exit 1; fi
+[ ! -f "$fixture/game/MelonLoader.Bootstrap.so" ]
+MELON_SHA256_LINUX="$good_melon"
 install_bridge_mod "$fixture/game"
 [ "$(cat "$fixture/game/MelonLoader.Bootstrap.so")" = stock-loader ]
 mkdir "$fixture/proton"

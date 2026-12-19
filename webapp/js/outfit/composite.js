@@ -1,13 +1,13 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as Mods from '../mods/mods.js?v=121';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as Mods from '../mods/mods.js?v=123';
 import { GLASSES_STYLES, VARIANTS, VARIANT_OWNER } from './catalog.js?v=7';
-import { availableAssets, textureAvailable } from './sync.js?v=50';
+import { availableAssets, textureAvailable } from './sync.js?v=52';
 import { colors, state, variantState } from './current.js?v=8';
 import { hexToRgb01 } from './colors.js?v=1';
 
 const textureImgCache = {};
 
-const textureImg = (url) => textureImgCache[url] || (textureImgCache[url] = new Promise((resolve, reject) => {
+export const textureImg = (url) => textureImgCache[url] || (textureImgCache[url] = new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = reject;

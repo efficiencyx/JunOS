@@ -59,6 +59,12 @@ class Achievements(private val context: Context, private val database: JunDataba
 
     suspend fun min(stat: String, value: Long) = update(stat) { minOf(it ?: value, value) }
 
+    // trip.php's her_gift_hint: the outing you two do most, '' before any
+    suspend fun giftHint(): String = runCatching {
+        listOf("cooked", "ski", "cards", "arcade", "dates").map { it to (dao.achievementStat(it)?.value ?: 0) }
+            .filter { it.second > 0 }.maxByOrNull { it.second }?.first.orEmpty()
+    }.getOrDefault("")
+
     private suspend fun update(stat: String, merge: (Long?) -> Long) {
         runCatching { mutex.withLock { put(stat, merge(dao.achievementStat(stat)?.value)) } }
             .onFailure { Log.w(TAG, "achievement $stat failed", it) }
@@ -174,7 +180,7 @@ class Achievements(private val context: Context, private val database: JunDataba
         private val TIERS = listOf("bronze", "silver", "gold", "diamond")
 
         // the only stats the browser may bump, same as ACH_CLIENT_STATS
-        val CLIENT_STATS = setOf("bj_won", "bj_lost", "bj_natural", "bj_bust", "claw_prizes", "ski_wins", "cook_perfect")
+        val CLIENT_STATS = setOf("bj_won", "bj_lost", "bj_natural", "bj_bust", "claw_prizes", "ski_wins", "cook_perfect", "market_skate")
 
         // no karaoke, no web search, no memory pass on the phone
         private val PHONE_CANT = setOf("songs", "searches", "cab_filed", "cab_streak", "cab_shredded", "cab_waited")

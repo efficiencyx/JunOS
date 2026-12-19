@@ -50,6 +50,7 @@ if ($req['invite'] === '' && !$req['idle'] && !$req['ephemeral']) {
     $req['invite'] = trip_guess_invite($lastUserMsg, chat_last_reply($req));
     // no card table in the game
     if ($req['game'] && !isset(GAME_TRIPS[$req['invite']])) $req['invite'] = '';
+    if ($req['invite'] === 'holiday' && holiday_outing($req['holiday'] ?? '') === '') $req['invite'] = '';
 }
 $toolsOffered = provider_tools_enabled();
 
@@ -147,8 +148,11 @@ $state = [
     'went' => '',
 ];
 
-// only llama.cpp takes a half-written thought back
-$earlierReplies = $think && $PROVIDER === 'llamacpp' ? copy_guard_earlier($messages) : [];
+// only llama.cpp takes a half-written thought back. think-off has no
+// thought, any provider gets the reply guard and an OOC line instead
+$earlierReplies = copy_guard_earlier($messages);
+$thoughtGuard = $think && $PROVIDER === 'llamacpp';
+$replyGuard = !$think && env_str('REPLY_COPY_CHECK', 'on') !== 'off';
 
 $loops = 0;
 for ($round = 0; $round < 3; $round++) {
@@ -164,11 +168,22 @@ for ($round = 0; $round < 3; $round++) {
         [$emit, $stuck] = stream_loop_guard('sse_send');
         [$copyHit, $flushHeld] = [fn() => null, fn() => null];
         $copying = fn() => '';
-        if ($earlierReplies && $copies < COPY_GUARD_RETRIES) {
-            [$emit, $copying, $copyHit, $flushHeld] = stream_copy_guard($emit, $earlierReplies);
+        if ($earlierReplies && $copies < COPY_GUARD_RETRIES && ($thoughtGuard || ($replyGuard && $round === 0))) {
+            [$emit, $copying, $copyHit, $flushHeld] = ($thoughtGuard ? 'stream_copy_guard' : 'stream_reply_guard')($emit, $earlierReplies);
         }
         $result = provider_stream_round($PROVIDER, $upstreamPayload, $emit, $round, null, fn() => $stuck() ?: $copying());
+        // a short reply can end while the reply guard still holds it
+        if ($result['aborted'] === '' && $copyHit() !== null) $result['aborted'] = 'copying';
         $flushHeld();
+        if ($result['aborted'] === 'copying' && !$thoughtGuard) {
+            $hit = $copyHit();
+            log_event(['msg' => 'chat_reply_copy_caught', 'model' => $model, 'attempt' => $copies + 1]);
+            $resend = $messages;
+            $resend[count($resend) - 1]['content'] = chat_before_budget($resend[count($resend) - 1]['content'], reply_guard_line(++$copies, $hit['earlier']));
+            $upstreamPayload['messages'] = provider_messages($PROVIDER, $resend);
+            $retryRound = true;
+            continue;
+        }
         if ($result['aborted'] === 'copying') {
             $hit = $copyHit();
             log_event(['msg' => 'chat_copy_caught', 'model' => $model, 'round' => $round, 'attempt' => $copies + 1]);

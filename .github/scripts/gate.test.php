@@ -17,6 +17,7 @@ $eq('act line goes before the budget token',
     chat_gate_act("(quiet)\n\n# Live context\n\n<think:low>"),
     "(quiet)\n\n# Live context\n\n" . GATE_ACT . "\n\n<think:low>");
 $eq('no budget token, untouched', chat_gate_act('hi'), 'hi');
+$eq('any line goes before the budget token', chat_before_budget("hi\n\n<think:med>", '(OOC x)'), "hi\n\n(OOC x)\n\n<think:med>");
 
 $names = ['search_recent_chats', 'list_recent_chats', 'search_lore', 'memory_write', 'change_outfit', 'stay_silent', 'enter_shop', 'enter_karaoke', 'visit_arcade', 'ski_trip', 'cook_together'];
 $eq('check: none', chat_tool_check_pick(' none', $names), '');

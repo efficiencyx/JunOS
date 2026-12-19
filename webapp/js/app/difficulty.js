@@ -2,7 +2,7 @@ import { t } from '../core/i18n.js?v=3';
 import { moodPhrase } from '../core/mood-tier.js?v=6';
 import { hold } from '../core/hold.js?v=2';
 import * as Names from '../core/names.js?v=1';
-import * as Prefs from '../core/prefs.js?v=11';
+import * as Prefs from '../core/prefs.js?v=13';
 import * as ui from '../core/ui.js?v=13';
 
 async function call(action, body) {
@@ -20,8 +20,6 @@ export async function factoryReset() {
   const r = await fetch('/api/auth.php?action=factory_reset', { method: 'POST', credentials: 'same-origin' });
   if (!r.ok) throw new Error('http ' + r.status);
   Prefs.clearLocal();
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('draft.') || k.startsWith('omega.mods.')) localStorage.removeItem(k); } catch (e) {}
-  try { indexedDB.deleteDatabase('omega-mods'); } catch (e) {}
   location.reload();
 }
 

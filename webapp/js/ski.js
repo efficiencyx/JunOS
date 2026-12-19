@@ -3,11 +3,11 @@
 // wiping out takes the run, flags and landed tricks are a bonus
 
 import { t } from './core/i18n.js?v=3';
-import * as Outing from './trip/outing.js?v=4';
+import * as Outing from './trip/outing.js?v=7';
 import { stage, seeded } from './trip/three-stage.js?v=5';
-import { mountain } from './ski/scenery.js?v=10';
-import { course } from './ski/run.js?v=9';
-import { load as loadModels } from './ski/models.js?v=5';
+import { mountain } from './ski/scenery.js?v=21';
+import { course } from './ski/run.js?v=20';
+import { load as loadModels } from './ski/models.js?v=21';
 
 const { OOC } = Outing;
 const RUNS = 3;
@@ -57,6 +57,9 @@ async function main() {
     return last ? Math.max(220, Math.min(2600, last.me * (0.7 + rand() * 0.45))) : 350 + rand() * 400;
   };
 
+  // his first trip snowplows, by about the fourth he skis parallel
+  const skill = () => Math.min(1, Math.max(0, ((Number(o.trip?.ski_trips) || 0) * RUNS + results.length - 3) / 9));
+
   const trickName = (spins, flips) => [
     flips && (Math.abs(flips) > 1 ? Math.abs(flips) + 'x ' : '') + (flips > 0 ? t('ski.frontflip', 'Front flip') : t('ski.backflip', 'Backflip')),
     spins && spins * 360,
@@ -68,7 +71,7 @@ async function main() {
     const fx = mountain(s, rand);
     let first = true, bragged = false;
     run = course(s, {
-      rand, fx, input, target: target(), tag: fx.text(o.her(), '#ffd1ea', 0.8),
+      rand, fx, input, target: target(), skill: skill(), tag: fx.text(o.her(), '#ffd1ea', 0.8),
       on(kind, a, b, x, y) {
         if (kind === 'count') panel.replaceChildren(text(a ? String(a) : t('ski.go', 'Go'), 'big'));
         if (kind === 'count' && !a) setTimeout(() => panel.replaceChildren(), 600);
@@ -123,7 +126,7 @@ async function main() {
     input[KEYS[e.code]] = true;
   });
   window.addEventListener('keyup', (e) => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
-  // a finger on each half steers that way, two at once is a backflip in the air
+  // a finger on each half steers that way, two at once tucks (a backflip in the air)
   const touches = new Map();
   const sync = () => {
     input.left = [...touches.values()].includes('left');
@@ -140,7 +143,7 @@ async function main() {
   await models;
   setup();
   s.pause();
-  panel.replaceChildren(text(t('ski.how', 'A/D or the arrows to steer, or hold either side of the screen. Go as far as you can without hitting anything, flags are +15 m. Off a jump, steer to spin and W/S to flip (two fingers on a phone), and land straight: 360 +20 m, flip +30 m.')), button(t('ski.start', 'First run'), go, 'go'));
+  panel.replaceChildren(text(t('ski.how', 'A/D or the arrows to carve, W to tuck, S to dig the edges in and stop. On a phone hold either side of the screen, both at once to tuck. Hard turns scrub speed and ice slides out. Go as far as you can without hitting anything, flags are +15 m. Off a jump, steer to spin and W/S to flip (two fingers on a phone), and land straight: 360 +20 m, flip +30 m.')), button(t('ski.start', 'First run'), go, 'go'));
   o.say(await o.ask(`${OOC}you and Anon are at the top of the ski run, about to race down side by side, best of ${RUNS}. The slope is full of trees, rocks, fences, ice, powder, moguls and jumps to do tricks off, and it gets faster the further you go, whoever gets further before wiping out wins the run. Say one or two lines out loud, in character, trash talk welcome. No narration.)`, FALLBACK.arrive));
 }
 

@@ -1,5 +1,6 @@
 <?php
 // usage: php .github/scripts/trip-intent.test.php
+require __DIR__ . '/../../webapp/api/lib/holidays.php';
 require __DIR__ . '/../../webapp/api/lib/chat/tools.php';
 
 $fails = 0;
@@ -35,6 +36,12 @@ $eq('ski invite', trip_guess_invite("let's go skiing this weekend", ''), 'ski');
 $eq('ski is not skip', trip_guess_invite("let's skip it", ''), '');
 $eq('cook invite', trip_guess_invite('wanna cook dinner together?', ''), 'cook');
 $eq('i cooked is no invite', trip_guess_invite('I cooked dinner yesterday', ''), '');
+$eq('christmas market invite', trip_guess_invite('wanna go to the christmas market?', ''), 'holiday');
+$eq('ice skating is the market', trip_guess_invite("let's go ice skating", ''), 'holiday');
+$eq('skating is not skiing', in_array('ski', trip_words_in('go skating with me'), true), false);
+$eq('market held back', holiday_outing('xmas'), '');
+$eq('placeholder holiday has no outing', holiday_outing('halloween'), '');
+$eq('unknown holiday', holiday_get('nope'), null);
 
 $eq('reply yes', trip_reply_accepts("[A:happy] Yes! Let's go, I'll grab my coat."), true);
 $eq('reply cant wait', trip_reply_accepts("Can't wait!"), true);

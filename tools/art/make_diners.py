@@ -5,7 +5,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from px import H, W, Layer, mix, save  # noqa: E402
+from px import H, W, Layer, garland, mix, save, snow_sill  # noqa: E402
 
 BRASS = ['#4a3819', '#6b5128', '#9c7b3c', '#e0bb70']
 
@@ -189,11 +189,15 @@ def lantern():
                     [(219, 346), (232, 366), (269, 320), (269, 352), (314, 368), (362, 301), (375, 331),
                      (362, 362), (408, 350), (424, 374)], 410)
 
+    xmas = Layer()
+    garland(xmas, 200, 488, 44, 26, 2)
+    snow_sill(xmas, 205, 412, 278)
     save('diner-lantern', [
         ('sky', None, {'depth': 'far', 'window': [211, 56, 266, 354]}),
         ('city', sil, {'depth': 'far', 'tint': 'city'}),
         ('lights', lit, {'depth': 'far', 'opacity': 'lit'}),
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('booth', booth, {'depth': 'near'}),
     ], {'key': {'x': 46, 'y': -8, 'r': 92}})
 
@@ -294,11 +298,15 @@ def marigold():
 
     sil, lit = city([(489, 331, 50, 0), (546, 305, 32, 0), (592, 349, 51, 0), (659, 288, 37, 0), (710, 326, 45, 0), (770, 353, 51, 0)],
                     [(499, 341), (556, 320), (556, 352), (606, 366), (670, 305), (686, 336), (746, 345), (780, 367)], 400)
+    xmas = Layer()
+    garland(xmas, 478, 878, 66, 30, 3)
+    snow_sill(xmas, 483, 402, 390)
     save('diner-marigold', [
         ('sky', None, {'depth': 'far', 'window': [489, 76, 378, 324]}),
         ('city', sil, {'depth': 'far', 'tint': 'city'}),
         ('lights', lit, {'depth': 'far', 'opacity': 'lit'}),
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('counter', near, {'depth': 'near'}),
     ], {'key': {'x': 24, 'y': 14, 'r': 110}})
 
@@ -371,11 +379,16 @@ def counter():
     sil, lit = city([(86, 114, 43, 0), (147, 96, 32, 0), (197, 123, 51, 0), (267, 85, 35, 0), (323, 110, 45, 0), (389, 128, 56, 0),
                      (462, 99, 38, 0), (522, 120, 48, 0), (589, 106, 42, 0), (645, 102, 48, 0), (752, 109, 51, 0), (820, 118, 40, 0)],
                     [(96, 122), (157, 108), (276, 98), (339, 120), (476, 112), (560, 130), (600, 115), (656, 116), (768, 120)], 156)
+    xmas = Layer()
+    for x0 in (80, 480):
+        garland(xmas, x0, x0 + 400, 42, 16, x0)
+    snow_sill(xmas, 86, 158, 786)
     save('diner-counter', [
         ('sky', None, {'depth': 'far', 'window': [86, 52, 786, 104]}),
         ('city', sil, {'depth': 'far', 'tint': 'city'}),
         ('lights', lit, {'depth': 'far', 'opacity': 'lit'}),
         ('back', back, {'depth': 'mid'}),
+        ('xmas', xmas, {'depth': 'mid', 'holiday': 'xmas'}),
         ('counter', near, {'depth': 'near'}),
     ], {'key': {'x': 50, 'y': 30, 'r': 100}})
 

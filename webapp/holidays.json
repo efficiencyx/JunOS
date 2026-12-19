@@ -1,0 +1,52 @@
+{
+  "xmas": {
+    "from": "12-01",
+    "to": "01-06",
+    "outing": "",
+    "event": "the Christmas market in town (an ice rink and gift stalls around a big lit tree)",
+    "words": "christmas market|winter market|holiday market|ice skat(?:e|ing)|go skating",
+    "days": {
+      "12-24": "Today is Christmas Eve.",
+      "12-25": "Today is Christmas Day.",
+      "12-31": "Today is New Year's Eve, the last day of the year.",
+      "01-01": "Today is New Year's Day."
+    },
+    "window": "snow"
+  },
+  "halloween": {
+    "from": "10-20",
+    "to": "11-01",
+    "outing": "",
+    "event": "",
+    "words": "",
+    "days": {},
+    "window": ""
+  },
+  "valentine": {
+    "from": "02-07",
+    "to": "02-14",
+    "outing": "",
+    "event": "",
+    "words": "",
+    "days": {},
+    "window": ""
+  },
+  "summer": {
+    "from": "07-25",
+    "to": "08-20",
+    "outing": "",
+    "event": "",
+    "words": "",
+    "days": {},
+    "window": ""
+  },
+  "easter": {
+    "from": "easter-7",
+    "to": "easter+1",
+    "outing": "",
+    "event": "",
+    "words": "",
+    "days": {},
+    "window": ""
+  }
+}

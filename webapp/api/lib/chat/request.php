@@ -181,7 +181,10 @@ function chat_parse_request(string $provider): array {
         ? max(0, min($body['away_minutes'], 7 * 24 * 60)) : 0;
     $ephemeral = !empty($body['ephemeral']) || $watch !== null;
     $regenerate = !$idle && !$ephemeral && ($body['regenerate'] ?? false) === true;
+    $holiday = is_string($body['holiday'] ?? null) && holiday_get($body['holiday']) !== null ? $body['holiday'] : '';
+    $today = $holiday !== '' && is_string($body['today'] ?? null) && preg_match('/^\d\d-\d\d$/', $body['today']) ? $body['today'] : '';
     $invite = !$game && isset($body['invite']) && in_array($body['invite'], TRIP_TOOLS, true) ? (string)$body['invite'] : '';
+    if ($invite === 'holiday' && holiday_outing($holiday) === '') $invite = '';
 
     return [
         'body' => $body, 'dropped_oldest' => $droppedOldest, 'audio' => $audioB64, 'spoken' => $spoken,
@@ -189,7 +192,7 @@ function chat_parse_request(string $provider): array {
         'mod_items' => $modItems, 'client_time' => $clientTime, 'tz' => $tz, 'idle' => $idle, 'cue' => $cue, 'game_actions' => $gameActions,
         'interrupted' => $interrupted, 'game_lines' => $gameLines, 'game' => $game, 'game_items' => $gameItems, 'game_outing' => $gameOuting, 'game_state' => $gameState,
         'away_minutes' => $awayMinutes,
-        'ephemeral' => $ephemeral, 'invite' => $invite, 'regenerate' => $regenerate,
+        'ephemeral' => $ephemeral, 'invite' => $invite, 'regenerate' => $regenerate, 'holiday' => $holiday, 'today' => $today,
         'watch' => $watch, 'frames' => $frames,
     ];
 }

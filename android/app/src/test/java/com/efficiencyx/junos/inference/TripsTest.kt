@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class TripsTest {
     @Test
@@ -38,5 +39,17 @@ class TripsTest {
         assertTrue(Trips.replyAccepts("Okay, lead the way."))
         assertFalse(Trips.replyAccepts("I don't want to go to Annalie's shop right now. I'm not ready to leave."))
         assertFalse(Trips.replyAccepts("I'm going to stay right here."))
+    }
+
+    @Test
+    fun christmasMarketFromTheRegistry() {
+        val repo = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+            .first { File(it, "webapp/holidays.json").isFile }
+        Holidays.load(File(repo, "webapp/holidays.json").readText())
+        assertEquals("", Holidays.outing("xmas"))
+        assertEquals("", Holidays.outing("halloween"))
+        assertEquals("holiday", Trips.guessInvite("wanna go to the christmas market?", ""))
+        assertEquals("holiday", Trips.guessInvite("let's go ice skating", ""))
+        assertEquals("Today is Christmas Day.", Holidays["xmas"]?.days?.get("12-25"))
     }
 }

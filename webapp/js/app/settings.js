@@ -1,18 +1,19 @@
 import { abortFn, currentConversationId } from './session.js?v=1';
-import { sendMessage } from './chat.js?v=90';
-import { cancelIdleNudge } from './consolidation.js?v=163';
+import { sendMessage } from './chat.js?v=94';
+import { cancelIdleNudge } from './consolidation.js?v=167';
 import { closeSettingsBtn, devNoIdleChk, drawerBackdrop, modelSelect, openSettingsBtn, reasoningSelect, sendBtn, siteVolumeInput, thinkChk, ttsChk, ttsSpeedInput, voiceChk, voiceSilenceInput } from './dom.js?v=77';
 import { logAction } from './logging.js?v=78';
-import { loadMood, setMoodEditingEnabled } from './mood.js?v=95';
-import { loadConversation, setSidebarOpen } from './sidebar.js?v=163';
+import { loadMood, setMoodEditingEnabled } from './mood.js?v=98';
+import { loadConversation, setSidebarOpen } from './sidebar.js?v=167';
 import { loadTimeline } from './timeline.js?v=7';
 import * as Names from '../core/names.js?v=1';
 import { locale, t } from '../core/i18n.js?v=3';
-import * as Prefs from '../core/prefs.js?v=11';
+import * as Prefs from '../core/prefs.js?v=13';
 import * as ui from '../core/ui.js?v=13';
 import { hold } from '../core/hold.js?v=2';
-import { factoryReset } from './difficulty.js?v=9';
-import * as TTS from '../voice/tts.js?v=157';
+import { factoryReset } from './difficulty.js?v=11';
+import * as TTS from '../voice/tts.js?v=159';
+import * as Live2D from '../live2d/live2d.js?v=96';
 
 export function syncThinkToggle() {
   thinkChk.disabled = reasoningSelect.value === 'auto';
@@ -138,8 +139,8 @@ const memoryCount = document.getElementById('memoryCount');
 let MemoryGraph = null;
 async function loadMemories() {
   if (!MemoryGraph) {
-    MemoryGraph = await import('./memory-graph.js?v=12');
-    const { renderNoteActions } = await import('./memory-actions.js?v=8');
+    MemoryGraph = await import('./memory-graph.js?v=13');
+    const { renderNoteActions } = await import('./memory-actions.js?v=9');
     MemoryGraph.onNoteActions((node, body) => renderNoteActions(node, body, { isAdmin, reload: loadMemories }));
     MemoryGraph.onOpenChat((conv, messageId) => {
       ui.toggleDrawer(false);
@@ -313,6 +314,8 @@ if (passwordRow) passwordRow.addEventListener('submit', async (e) => {
   }
   btn.disabled = false;
 });
+
+document.getElementById('recenterBtn')?.addEventListener('click', () => Live2D.recenter());
 
 const factoryResetBtn = document.getElementById('factoryResetBtn');
 if (factoryResetBtn) hold(factoryResetBtn, () => factoryReset().catch(() => {

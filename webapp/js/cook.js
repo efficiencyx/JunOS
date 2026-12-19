@@ -3,12 +3,12 @@
 // wait on the other. his scores make the grade, she plates it
 
 import { t } from './core/i18n.js?v=3';
-import * as Outing from './trip/outing.js?v=4';
+import * as Outing from './trip/outing.js?v=7';
 import { stage, seeded, THREE } from './trip/three-stage.js?v=5';
 import { snapshot } from './trip/thumb.js?v=1';
-import { RECIPES, ASKS, LEVELS, kitchen as plan, grade } from './cook/recipes.js?v=2';
-import { kitchen, dish } from './cook/kitchen.js?v=6';
-import { begin, sfx } from './cook/tasks.js?v=6';
+import { menuRecipes, ASKS, LEVELS, kitchen as plan, grade } from './cook/recipes.js?v=4';
+import { kitchen, dish } from './cook/kitchen.js?v=7';
+import { begin, sfx } from './cook/tasks.js?v=7';
 
 const { OOC } = Outing;
 const tr = (label) => label(t);
@@ -245,7 +245,7 @@ async function main() {
   }
 
   const el = (tag, cls, str) => Object.assign(document.createElement(tag), { className: cls, textContent: str || '' });
-  const tiles = RECIPES.map((r) => {
+  const tiles = menuRecipes().map((r) => {
     const b = button('', () => pick(r), 'pick machine dish');
     const img = Object.assign(document.createElement('img'), { alt: '', src: snapshot(s.renderer, { group: dish(r.key, seeded(5)), eye: new THREE.Vector3(0, 0.3, 0.34), look: new THREE.Vector3(0, 0.03, 0) }, [240, 180]) });
     b.append(img, el('span', 'name', tr(r.title)), el('small', '', `${tr(LEVELS[r.level])} · ${t('cook.steps', '{n} steps', { n: r.me.length })}`));

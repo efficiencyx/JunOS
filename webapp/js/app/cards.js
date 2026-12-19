@@ -8,9 +8,9 @@
 // up on the face preset so her lines land in the face bubble.
 
 import * as Names from '../core/names.js?v=1';
-import * as Live2D from '../live2d/live2d.js?v=94';
-import * as Scene from '../trip/scene.js?v=7';
-import * as VoiceMode from '../voice/voicemode.js?v=105';
+import * as Live2D from '../live2d/live2d.js?v=96';
+import * as Scene from '../trip/scene.js?v=8';
+import * as VoiceMode from '../voice/voicemode.js?v=107';
 import * as Achievements from '../achievements/achievements.js?v=11';
 import { t } from '../core/i18n.js?v=3';
 

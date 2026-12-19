@@ -139,6 +139,7 @@ cd "${HOME:-/}"
 rm -rf "$root"
 echo "Removed $root. Jun is uninstalled."
 echo 'Left in place: Docker, git and any Python installed for asset recovery - remove with your package manager if unwanted.'
+echo "Your browser keeps its own copy of her look and your mods for this address. A new account starts clean. To remove it now, clear the site data for that address in the browser."
 if [ -n "$toolkit_pm" ]; then
     echo "Also left: the NVIDIA Container Toolkit the installer added ($toolkit_pm package nvidia-container-toolkit)."
     case "$toolkit_pm" in

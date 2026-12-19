@@ -4,8 +4,8 @@
 // points count when it falls off the back of the shelf
 
 import { THREE, mat, outline, smooth, roundedBox, canvasTex } from '../trip/three-stage.js?v=5';
-import { hall, glow } from './hall.js?v=6';
-import { plush, KINDS } from './claw.js?v=8';
+import { hall, glow } from './hall.js?v=7';
+import { plush, KINDS } from './claw.js?v=9';
 
 export const NAME = 'cork gun shooting gallery';
 export const title = (t) => t('arcade.gallery', 'Shooting gallery');

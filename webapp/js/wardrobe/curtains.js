@@ -1,4 +1,4 @@
-import * as Live2D from '../live2d/live2d.js?v=94';
+import * as Live2D from '../live2d/live2d.js?v=96';
 import { hooks } from '../outfit/hooks.js?v=1';
 
 const changes = [];
